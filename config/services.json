@@ -153,7 +153,7 @@
       "baseUrl": "https://api.example.com",
       "auth": {
         "type": "bearer",
-        "bearerToken": "${EXAMPLE_BEARER_TOKEN}"
+        "tokenEnvVar": "EXAMPLE_BEARER_TOKEN"
       },
       "tags": ["example", "template"],
       "timeout": 10000,
@@ -167,8 +167,8 @@
       "baseUrl": "https://api.example.com",
       "auth": {
         "type": "basic",
-        "username": "${EXAMPLE_USERNAME}",
-        "password": "${EXAMPLE_PASSWORD}"
+        "usernameEnvVar": "EXAMPLE_USERNAME",
+        "passwordEnvVar": "EXAMPLE_PASSWORD"
       },
       "tags": ["example", "template"],
       "timeout": 10000,
@@ -182,8 +182,8 @@
       "baseUrl": "https://api.example.com",
       "auth": {
         "type": "oauth2",
-        "clientId": "${EXAMPLE_CLIENT_ID}",
-        "clientSecret": "${EXAMPLE_CLIENT_SECRET}",
+        "clientIdEnvVar": "EXAMPLE_CLIENT_ID",
+        "clientSecretEnvVar": "EXAMPLE_CLIENT_SECRET",
         "tokenUrl": "https://api.example.com/oauth/token",
         "scope": "read write"
       },
