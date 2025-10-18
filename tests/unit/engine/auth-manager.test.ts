@@ -139,12 +139,10 @@ describe('AuthManager', () => {
     it('should throw error for unregistered auth type', async () => {
       await expect(
         manager.getAuthHeadersForConfig({
-          type: 'oauth2',
-          tokenUrl: 'https://auth.example.com/token',
-          clientIdEnvVar: 'CLIENT_ID',
-          clientSecretEnvVar: 'CLIENT_SECRET',
-        })
-      ).rejects.toThrow('No auth provider registered for type: oauth2');
+          type: 'custom',
+          customProvider: 'unregistered-provider',
+        } as any)
+      ).rejects.toThrow('No auth provider registered for type: unregistered-provider');
     });
   });
 
@@ -207,10 +205,13 @@ describe('AuthManager', () => {
   describe('hasProvider', () => {
     it('should return true for registered provider', () => {
       expect(manager.hasProvider('bearer')).toBe(true);
+      expect(manager.hasProvider('apiKey')).toBe(true);
+      expect(manager.hasProvider('basic')).toBe(true);
+      expect(manager.hasProvider('oauth2')).toBe(true);
     });
 
     it('should return false for unregistered provider', () => {
-      expect(manager.hasProvider('oauth2')).toBe(false);
+      expect(manager.hasProvider('unregistered')).toBe(false);
     });
   });
 
@@ -225,9 +226,12 @@ describe('AuthManager', () => {
       const types = manager.getRegisteredProviderTypes();
 
       expect(types).toContain('bearer');
+      expect(types).toContain('apiKey');
+      expect(types).toContain('basic');
+      expect(types).toContain('oauth2');
       expect(types).toContain('none');
       expect(types).toContain('custom');
-      expect(types.length).toBe(3);
+      expect(types.length).toBe(6);
     });
   });
 });

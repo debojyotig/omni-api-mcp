@@ -2,6 +2,7 @@ import { CallRestApiTool } from './generic/call-rest-api.js';
 import { CallGraphQLTool } from './generic/call-graphql.js';
 import { IntrospectGraphQLTool } from './discovery/introspect-graphql.js';
 import { ExploreRestPatternsTool } from './discovery/explore-rest-patterns.js';
+import { AnalyzeRestResponseTool } from './discovery/analyze-rest-response.js';
 import type { APIClientManager } from '../engine/client-manager.js';
 
 /**
@@ -59,6 +60,13 @@ export class ToolRegistry {
     this.registerTool(
       ExploreRestPatternsTool.getDefinition(),
       (input) => exploreRestPatternsTool.execute(input)
+    );
+
+    // Register analyze_rest_response tool
+    const analyzeRestResponseTool = new AnalyzeRestResponseTool();
+    this.registerTool(
+      AnalyzeRestResponseTool.getDefinition(),
+      (input) => analyzeRestResponseTool.execute(input)
     );
   }
 

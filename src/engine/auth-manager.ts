@@ -1,4 +1,7 @@
 import { BearerAuthProvider } from './auth-providers/bearer.js';
+import { ApiKeyAuthProvider } from './auth-providers/api-key.js';
+import { BasicAuthProvider } from './auth-providers/basic.js';
+import { OAuth2AuthProvider } from './auth-providers/oauth2.js';
 import { NoneAuthProvider } from './auth-providers/none.js';
 import type { AuthProvider, AuthHeaders } from '../types/auth.js';
 import type { ServiceRegistry, AuthConfig } from '../types/config.js';
@@ -16,6 +19,9 @@ export class AuthManager {
 
     // Register built-in auth providers
     this.registerProvider('bearer', new BearerAuthProvider());
+    this.registerProvider('apiKey', new ApiKeyAuthProvider());
+    this.registerProvider('basic', new BasicAuthProvider());
+    this.registerProvider('oauth2', new OAuth2AuthProvider());
     this.registerProvider('none', new NoneAuthProvider());
   }
 
