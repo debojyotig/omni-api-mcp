@@ -113,6 +113,34 @@
       "tags": ["crypto", "finance", "market"],
       "timeout": 10000,
       "retries": 2
+    },
+    "countries": {
+      "name": "Countries GraphQL API",
+      "description": "Public GraphQL API for country data - provides information about countries, continents, languages",
+      "type": "graphql",
+      "enabled": true,
+      "endpoint": "https://countries.trevorblades.com/graphql",
+      "auth": {
+        "type": "custom",
+        "customProvider": "none"
+      },
+      "tags": ["graphql", "testing", "geo"],
+      "timeout": 10000,
+      "retries": 2
+    },
+    "spacex": {
+      "name": "SpaceX GraphQL API",
+      "description": "Public GraphQL API for SpaceX data - launches, rockets, capsules, missions",
+      "type": "graphql",
+      "enabled": true,
+      "endpoint": "https://spacex-production.up.railway.app/",
+      "auth": {
+        "type": "custom",
+        "customProvider": "none"
+      },
+      "tags": ["graphql", "space", "demo"],
+      "timeout": 15000,
+      "retries": 3
     }
   }
 }

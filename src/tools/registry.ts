@@ -1,4 +1,5 @@
 import { CallRestApiTool } from './generic/call-rest-api.js';
+import { CallGraphQLTool } from './generic/call-graphql.js';
 import type { APIClientManager } from '../engine/client-manager.js';
 
 /**
@@ -35,6 +36,13 @@ export class ToolRegistry {
     this.registerTool(
       CallRestApiTool.getDefinition(),
       (input) => callRestApiTool.execute(input)
+    );
+
+    // Register call_graphql tool
+    const callGraphQLTool = new CallGraphQLTool(this.clientManager);
+    this.registerTool(
+      CallGraphQLTool.getDefinition(),
+      (input) => callGraphQLTool.execute(input)
     );
   }
 
