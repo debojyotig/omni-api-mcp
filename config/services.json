@@ -190,6 +190,45 @@
       "tags": ["example", "template"],
       "timeout": 10000,
       "retries": 2
+    },
+    "datadog": {
+      "name": "Datadog API",
+      "description": "Datadog monitoring and observability platform API - requires API key and Application key",
+      "type": "rest",
+      "enabled": false,
+      "baseUrl": "https://api.datadoghq.com",
+      "auth": {
+        "type": "custom",
+        "customProvider": "datadog",
+        "headers": {
+          "DD-API-KEY": "${DATADOG_API_KEY}",
+          "DD-APPLICATION-KEY": "${DATADOG_APP_KEY}"
+        }
+      },
+      "tags": ["monitoring", "observability", "metrics", "logs"],
+      "timeout": 15000,
+      "retries": 3,
+      "documentation": "https://docs.datadoghq.com/api/latest/",
+      "notes": [
+        "Set DATADOG_API_KEY and DATADOG_APP_KEY in your .env file",
+        "API key can be found at: https://app.datadoghq.com/organization-settings/api-keys",
+        "Application key at: https://app.datadoghq.com/organization-settings/application-keys",
+        "Change baseUrl based on your region:",
+        "  US1 (default): https://api.datadoghq.com",
+        "  US3: https://api.us3.datadoghq.com",
+        "  US5: https://api.us5.datadoghq.com",
+        "  EU: https://api.datadoghq.eu",
+        "  AP1: https://api.ap1.datadoghq.com",
+        "  Government: https://api.ddog-gov.com",
+        "Common endpoints:",
+        "  GET /api/v1/validate - Validate API key",
+        "  GET /api/v1/metrics - Query metrics",
+        "  POST /api/v1/series - Submit metrics",
+        "  GET /api/v1/events - Query events",
+        "  GET /api/v1/logs - Query logs",
+        "  GET /api/v1/dashboards - List dashboards",
+        "  GET /api/v1/monitors - List monitors"
+      ]
     }
   }
 }
