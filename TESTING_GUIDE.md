@@ -1,12 +1,20 @@
-# Testing the Supply Chain API MCP Server with Claude Code CLI
+# Testing the Supply Chain API MCP Server with Claude Code
 
-This guide shows you how to test the MCP server using **Claude Code CLI** (the VSCode extension) with real public APIs including stock market data.
+This guide shows you how to test the MCP server using **Claude Code** (the VSCode extension) with real public APIs including GraphQL APIs, stock market data, and discovery tools.
+
+## Current Status
+
+**Available Tools:** 5 MCP tools
+**Auth Providers:** 6 (bearer, apiKey, basic, oauth2, none, custom)
+**Storage:** JSON file and SQLite backends
+**Tests:** 302 passing unit tests
 
 ## Prerequisites
 
 ✅ Server built successfully (`npm run build`)
 ✅ Public APIs configured in `config/services.json`
 ✅ Claude Code VSCode extension installed
+✅ All tests passing (`npm test`)
 
 ## Step 1: Configure MCP Server via Claude CLI
 
@@ -56,16 +64,167 @@ The VSCode extension automatically detects MCP servers configured via the CLI.
 
 Simply open VSCode where you have the Claude Code extension installed.
 
-## Step 3: Verify the Tool is Available
+## Step 3: Verify Available Tools
 
-In Claude Code CLI, you can ask:
+In Claude Code, you can ask:
 ```
-Do I have access to a tool called call_rest_api?
+What MCP tools do I have access to from the supply-chain-api server?
 ```
 
-Or simply try to use it directly.
+You should see 5 tools available:
+1. **call_rest_api** - Make REST API calls
+2. **call_graphql** - Execute GraphQL queries and mutations
+3. **introspect_graphql_schema** - Discover GraphQL API structure
+4. **explore_rest_patterns** - Discover REST endpoints via pattern matching
+5. **analyze_rest_response** - Analyze REST response structure and find patterns
 
-## Step 4: Test with Real APIs
+## Step 4: Test Available Tools
+
+### Tool 1: call_rest_api
+
+Make REST API calls with full HTTP method support.
+
+**Basic GET request:**
+```
+Use call_rest_api to fetch all posts from the jsonplaceholder service.
+Service: jsonplaceholder
+Method: GET
+Path: /posts
+```
+
+**With path parameters:**
+```
+Get post #5 from jsonplaceholder using call_rest_api.
+Service: jsonplaceholder
+Path: /posts/{id}
+Path params: {"id": "5"}
+```
+
+**POST request with body:**
+```
+Create a new post on jsonplaceholder with call_rest_api:
+Service: jsonplaceholder
+Method: POST
+Path: /posts
+Body: {"title": "Test", "body": "Testing MCP", "userId": 1}
+```
+
+### Tool 2: call_graphql
+
+Execute GraphQL queries and mutations.
+
+**Query the Countries API:**
+```
+Use call_graphql to query the countries service for information about Canada.
+Query:
+{
+  country(code: "CA") {
+    name
+    capital
+    currency
+    languages {
+      name
+    }
+  }
+}
+```
+
+**Query with variables:**
+```
+Use call_graphql to query SpaceX launches.
+Service: spacex
+Query:
+query GetLaunches($limit: Int!) {
+  launches(limit: $limit) {
+    mission_name
+    launch_date_utc
+    rocket {
+      rocket_name
+    }
+  }
+}
+Variables: {"limit": 5}
+```
+
+### Tool 3: introspect_graphql_schema
+
+Discover GraphQL API structure without documentation.
+
+**Introspect full schema:**
+```
+Use introspect_graphql_schema to discover what types are available in the countries service.
+Service: countries
+```
+
+**Get specific type details:**
+```
+Introspect the Country type from the countries service.
+Service: countries
+Type name: Country
+```
+
+**Find all query operations:**
+```
+What query operations are available in the SpaceX GraphQL API?
+Use introspect_graphql_schema with service: spacex, typeName: Query
+```
+
+### Tool 4: explore_rest_patterns
+
+Discover REST endpoints by testing common patterns.
+
+**Explore with default patterns:**
+```
+Use explore_rest_patterns to discover endpoints for the "posts" resource on jsonplaceholder.
+Service: jsonplaceholder
+Resource: posts
+```
+
+**Custom patterns:**
+```
+Explore jsonplaceholder for "users" endpoints using custom patterns:
+Service: jsonplaceholder
+Resource: users
+Patterns: ["/api/users", "/users/{id}", "/users/{id}/posts"]
+```
+
+**With sample responses:**
+```
+Discover "todos" endpoints and include sample responses.
+Service: jsonplaceholder
+Resource: todos
+Include sample: true
+```
+
+### Tool 5: analyze_rest_response
+
+Analyze REST responses to understand structure and find related endpoints.
+
+**Analyze a single object:**
+```
+First, get a user from jsonplaceholder with call_rest_api (/users/1).
+Then use analyze_rest_response to analyze that response.
+Response: [paste the user object]
+Endpoint: /users/1
+```
+
+**Analyze an array:**
+```
+Get posts from jsonplaceholder (/posts), then analyze the response.
+This will show:
+- JSON schema
+- Pagination detection
+- Related endpoints extracted from IDs
+- Suggestions for next steps
+```
+
+**Detect pagination:**
+```
+Analyze a paginated response to detect pagination type.
+The tool will identify: page-based, offset-based, or cursor-based pagination.
+```
+
+## Step 5: Test with Real APIs
 
 I've configured 8 public APIs including stock market and crypto APIs:
 
@@ -378,30 +537,193 @@ If the tool doesn't appear, check:
 - Check required fields (service, method, path)
 - Verify HTTP method is uppercase
 
+## Testing Authentication
+
+The server supports 6 authentication types. Add credentials to your `.env` file:
+
+### Bearer Token
+```bash
+# .env
+SERVICE_NAME_BEARER_TOKEN=your_bearer_token
+```
+
+In `config/services.json`:
+```json
+{
+  "auth": {
+    "type": "bearer",
+    "bearerToken": "${SERVICE_NAME_BEARER_TOKEN}"
+  }
+}
+```
+
+### API Key
+```bash
+# .env
+SERVICE_NAME_API_KEY=your_api_key
+```
+
+In config:
+```json
+{
+  "auth": {
+    "type": "apiKey",
+    "apiKey": "${SERVICE_NAME_API_KEY}",
+    "apiKeyHeader": "X-API-Key"
+  }
+}
+```
+
+### HTTP Basic Auth
+```bash
+# .env
+SERVICE_NAME_USERNAME=your_username
+SERVICE_NAME_PASSWORD=your_password
+```
+
+In config:
+```json
+{
+  "auth": {
+    "type": "basic",
+    "username": "${SERVICE_NAME_USERNAME}",
+    "password": "${SERVICE_NAME_PASSWORD}"
+  }
+}
+```
+
+### OAuth2 Client Credentials
+```bash
+# .env
+SERVICE_NAME_CLIENT_ID=your_client_id
+SERVICE_NAME_CLIENT_SECRET=your_client_secret
+```
+
+In config:
+```json
+{
+  "auth": {
+    "type": "oauth2",
+    "clientId": "${SERVICE_NAME_CLIENT_ID}",
+    "clientSecret": "${SERVICE_NAME_CLIENT_SECRET}",
+    "tokenUrl": "https://api.example.com/oauth/token",
+    "scope": "read write"
+  }
+}
+```
+
 ## Advanced Testing
 
-Once basic testing works, you can try:
+### 1. Discovery Workflows
 
-1. **Chain Multiple Requests:**
-   ```
-   First get all users from jsonplaceholder, then for the first user,
-   get all their posts
-   ```
+**Complete API Discovery (No Documentation):**
+```
+I want to explore the jsonplaceholder API completely. Can you:
+1. Use explore_rest_patterns to find "posts" endpoints
+2. Call one of the endpoints to get sample data
+3. Use analyze_rest_response to understand the structure
+4. Look for related endpoints mentioned in the analysis
+5. Test those related endpoints
+```
 
-2. **Error Handling:**
-   ```
-   Test what happens when you hit rate limits or timeouts
-   ```
+**GraphQL Discovery:**
+```
+Discover everything about the countries GraphQL API:
+1. Use introspect_graphql_schema to see all types
+2. Find the Query type to see available queries
+3. Execute a query for a specific country
+4. Analyze the response structure
+```
 
-3. **Different HTTP Methods:**
-   ```
-   Test GET, POST, PUT, PATCH, DELETE on jsonplaceholder
-   ```
+### 2. Chained Requests
 
-4. **Complex Query Params:**
-   ```
-   Test with arrays, nested objects, special characters
-   ```
+**REST Chain:**
+```
+First get all users from jsonplaceholder, then for the first user:
+1. Get their posts
+2. Get the comments on their first post
+3. Analyze the comment structure
+```
+
+**GraphQL Chain:**
+```
+Query SpaceX for recent launches, then for each launch:
+1. Get the rocket details
+2. Get the launch site information
+3. Summarize the mission
+```
+
+### 3. Pattern Discovery
+
+**Find All Endpoints for a Resource:**
+```
+Use explore_rest_patterns to discover all endpoints for "users"
+on jsonplaceholder, then test each one and analyze the responses.
+```
+
+**Pagination Exploration:**
+```
+1. Get a paginated list from an API
+2. Use analyze_rest_response to detect pagination type
+3. Based on the pagination type, fetch the next page
+4. Compare the two pages
+```
+
+### 4. Error Handling
+
+**Test Error Responses:**
+```
+1. Try to get a non-existent resource (/posts/99999)
+2. Send invalid data in a POST request
+3. Use an invalid service name
+4. Test with malformed GraphQL query
+```
+
+**Rate Limiting:**
+```
+Test what happens when you hit rate limits on an API.
+The server should retry automatically with backoff.
+```
+
+### 5. Complex Workflows
+
+**Multi-API Workflow:**
+```
+1. Get cryptocurrency prices from coingecko
+2. Get exchange rates from exchangerate-api
+3. Calculate crypto values in different currencies
+4. Compare with stock market data (if API keys configured)
+```
+
+**Discovery + Analysis Workflow:**
+```
+For an undocumented REST API:
+1. explore_rest_patterns with default patterns
+2. For each found endpoint, make a call
+3. analyze_rest_response to understand structure
+4. Extract related endpoints
+5. Test related endpoints
+6. Build a complete API map
+```
+
+### 6. GraphQL Advanced
+
+**Full Schema Exploration:**
+```
+1. introspect_graphql_schema for all types
+2. For each type, get detailed field information
+3. Build queries using the discovered schema
+4. Test queries with different variables
+```
+
+**Mutation Testing:**
+```
+If the GraphQL API supports mutations:
+1. Discover mutation types via introspection
+2. Build a mutation query
+3. Execute the mutation
+4. Query to verify the mutation worked
+```
 
 ## Next Steps
 
@@ -411,18 +733,48 @@ After successful testing:
 - Explore Phase 2 features (GraphQL, batch operations)
 - Build custom workflows combining multiple API calls
 
-## Quick Reference: Available Services
+## Quick Reference
 
-| Service | Base URL | Auth | Use Case | Example Endpoints |
-|---------|----------|------|----------|-------------------|
-| jsonplaceholder | https://jsonplaceholder.typicode.com | None | Testing/Demo | /posts, /users, /comments, /todos |
-| httpbin | https://httpbin.org | None | HTTP Testing | /get, /post, /headers, /status/{code} |
-| coingecko | https://api.coingecko.com/api/v3 | None | Crypto Prices | /simple/price, /coins/markets, /coins/{id} |
-| coincap | https://api.coincap.io/v2 | None | Crypto Data | /assets, /assets/{id}, /assets/{id}/history |
-| coinbase | https://api.coinbase.com/v2 | None | Crypto Exchange | /exchange-rates, /prices/{pair}/spot |
-| exchangerate | https://api.exchangerate-api.com/v4 | None | Forex | /latest/{currency} |
-| polygon | https://api.polygon.io | API Key | Stock Market | /v2/aggs/ticker/{ticker}/prev |
-| alphavantage | https://www.alphavantage.co | API Key | Stocks/Forex | /query?function=GLOBAL_QUOTE&symbol={ticker} |
+### Available MCP Tools
+
+| Tool | Purpose | Use Case | Example |
+|------|---------|----------|---------|
+| **call_rest_api** | Execute REST API calls | Make HTTP requests to any REST API | Get posts from jsonplaceholder |
+| **call_graphql** | Execute GraphQL queries | Query/mutate GraphQL APIs | Query countries API for Canada |
+| **introspect_graphql_schema** | Discover GraphQL structure | Understand API without docs | Get all types from SpaceX API |
+| **explore_rest_patterns** | Discover REST endpoints | Find endpoints via patterns | Discover "posts" endpoints |
+| **analyze_rest_response** | Analyze response structure | Understand data, find patterns | Detect pagination, extract IDs |
+
+### Supported Authentication Types
+
+| Type | Use Case | Environment Variables | Config Example |
+|------|----------|----------------------|----------------|
+| **bearer** | Bearer tokens | `SERVICE_BEARER_TOKEN` | Most common APIs |
+| **apiKey** | API key in header | `SERVICE_API_KEY` | Public APIs with keys |
+| **basic** | HTTP Basic Auth | `SERVICE_USERNAME`, `SERVICE_PASSWORD` | Legacy APIs |
+| **oauth2** | OAuth2 client credentials | `SERVICE_CLIENT_ID`, `SERVICE_CLIENT_SECRET` | Enterprise APIs |
+| **none** | No authentication | - | Public APIs |
+| **custom** | Custom auth logic | Varies | Advanced use cases |
+
+### Available REST Services
+
+| Service | Base URL | Auth | API Type | Use Case | Example Endpoints |
+|---------|----------|------|----------|----------|-------------------|
+| jsonplaceholder | https://jsonplaceholder.typicode.com | None | REST | Testing/Demo | /posts, /users, /comments, /todos |
+| httpbin | https://httpbin.org | None | REST | HTTP Testing | /get, /post, /headers, /status/{code} |
+| coingecko | https://api.coingecko.com/api/v3 | None | REST | Crypto Prices | /simple/price, /coins/markets, /coins/{id} |
+| coincap | https://api.coincap.io/v2 | None | REST | Crypto Data | /assets, /assets/{id}, /assets/{id}/history |
+| coinbase | https://api.coinbase.com/v2 | None | REST | Crypto Exchange | /exchange-rates, /prices/{pair}/spot |
+| exchangerate | https://api.exchangerate-api.com/v4 | None | REST | Forex | /latest/{currency} |
+| polygon | https://api.polygon.io | API Key | REST | Stock Market | /v2/aggs/ticker/{ticker}/prev |
+| alphavantage | https://www.alphavantage.co | API Key | REST | Stocks/Forex | /query?function=GLOBAL_QUOTE&symbol={ticker} |
+
+### Available GraphQL Services
+
+| Service | Endpoint | Auth | Use Case | Example Queries |
+|---------|----------|------|----------|-----------------|
+| countries | https://countries.trevorblades.com | None | Country Data | Get country info, languages, currencies |
+| spacex | https://api.spacex.land/graphql | None | SpaceX Data | Get launches, rockets, missions |
 
 ## Quick Start: Test These Now (No Auth Required)
 
