@@ -4,10 +4,11 @@ This guide shows you how to test the MCP server using **Claude Code** (the VSCod
 
 ## Current Status
 
-**Available Tools:** 5 MCP tools
+**Available Tools:** 8 MCP tools (5 API tools + 3 learning tools)
 **Auth Providers:** 6 (bearer, apiKey, basic, oauth2, none, custom)
 **Storage:** JSON file and SQLite backends
-**Tests:** 302 passing unit tests
+**Learning:** Pattern storage with fuzzy matching and intelligent suggestions
+**Tests:** 399 passing unit tests
 
 ## Prerequisites
 
@@ -71,12 +72,21 @@ In Claude Code, you can ask:
 What MCP tools do I have access to from the supply-chain-api server?
 ```
 
-You should see 5 tools available:
+You should see 8 tools available:
+
+**API Execution Tools:**
 1. **call_rest_api** - Make REST API calls
 2. **call_graphql** - Execute GraphQL queries and mutations
+
+**Discovery Tools:**
 3. **introspect_graphql_schema** - Discover GraphQL API structure
 4. **explore_rest_patterns** - Discover REST endpoints via pattern matching
 5. **analyze_rest_response** - Analyze REST response structure and find patterns
+
+**Learning Tools:**
+6. **save_api_pattern** - Save successful API interaction patterns
+7. **search_learned_patterns** - Search and retrieve learned patterns with intelligent matching
+8. **get_service_stats** - Get statistics about learned patterns and success rates
 
 ## Step 4: Test Available Tools
 
@@ -223,6 +233,98 @@ This will show:
 Analyze a paginated response to detect pagination type.
 The tool will identify: page-based, offset-based, or cursor-based pagination.
 ```
+
+### Tool 6: save_api_pattern
+
+Save successful API interaction patterns for future reference and reuse.
+
+**Save a REST API pattern:**
+```
+After successfully getting Bitcoin price from coingecko, save it as a pattern.
+Use save_api_pattern with:
+- Service: coingecko
+- API Type: rest
+- Name: Get Bitcoin Price
+- Description: Fetch current BTC price in USD
+- Method: GET
+- Path: /simple/price
+- Query params: {"ids": "bitcoin", "vs_currencies": "usd"}
+- Expected status: 200
+- Tags: ["crypto", "bitcoin", "price"]
+```
+
+**Save a GraphQL pattern:**
+```
+After querying Canada from the countries API, save the pattern:
+- Service: countries
+- API Type: graphql
+- Name: Get Country Details
+- Description: Query country information by code
+- Query: { country(code: "CA") { name capital currency } }
+- Tags: ["graphql", "country", "lookup"]
+```
+
+### Tool 7: search_learned_patterns
+
+Search for previously learned patterns with intelligent matching.
+
+**Search by service:**
+```
+Use search_learned_patterns to find all patterns for the coingecko service.
+Service: coingecko
+Limit: 10
+```
+
+**Search by tags:**
+```
+Search for patterns tagged with "crypto" or "bitcoin".
+Tags: ["crypto", "bitcoin"]
+```
+
+**Search by text query:**
+```
+Find patterns related to "price" or "market data".
+Query: price market
+```
+
+**Search by API type:**
+```
+Find all GraphQL patterns we've learned.
+API Type: graphql
+```
+
+**Combined search:**
+```
+Find REST patterns for coingecko service tagged with "price".
+Service: coingecko
+API Type: rest
+Tags: ["price"]
+Limit: 5
+```
+
+### Tool 8: get_service_stats
+
+Get statistics about learned patterns and their success rates.
+
+**Global statistics:**
+```
+Use get_service_stats to see overall pattern learning statistics.
+Don't specify a service to get global stats.
+```
+
+**Service-specific statistics:**
+```
+Get pattern statistics for the coingecko service.
+Service: coingecko
+Include top patterns: true
+```
+
+**What you'll see:**
+- Total patterns learned
+- Success rate percentage
+- Total usage count
+- API type distribution (REST vs GraphQL)
+- Top 10 patterns by quality score
 
 ## Step 5: Test with Real APIs
 
@@ -725,6 +827,73 @@ If the GraphQL API supports mutations:
 4. Query to verify the mutation worked
 ```
 
+### 7. Learning Workflows
+
+The learning tools enable the MCP server to "remember" successful patterns and improve over time.
+
+**Complete Learning Loop:**
+```
+Test the full learning cycle:
+1. Use explore_rest_patterns to discover endpoints for "posts"
+2. Call one of the endpoints successfully with call_rest_api
+3. Use save_api_pattern to remember the successful pattern
+4. Later, use search_learned_patterns to find similar patterns
+5. Use get_service_stats to see what patterns work best
+```
+
+**Pattern Building Workflow:**
+```
+Build a library of crypto API patterns:
+1. Get Bitcoin price from coingecko
+2. Save the pattern with tags: ["crypto", "bitcoin", "price"]
+3. Get Ethereum price
+4. Save with tags: ["crypto", "ethereum", "price"]
+5. Get top 10 cryptos from coincap
+6. Save with tags: ["crypto", "list", "market-cap"]
+7. Use search_learned_patterns with tag "crypto" to see all patterns
+8. Use get_service_stats for coingecko to see success rates
+```
+
+**Pattern Reuse Workflow:**
+```
+Demonstrate pattern memory:
+1. Save several patterns for different services
+2. Later, search for patterns by service name
+3. Use the pattern details to make the same API call
+4. Verify the pattern still works
+5. Update success count through repeated use
+```
+
+**Quality Monitoring:**
+```
+Track which patterns are most successful:
+1. Save multiple patterns with different approaches
+2. Use each pattern several times
+3. Use get_service_stats to see top patterns by quality
+4. Focus on high-quality patterns for production use
+```
+
+**Discovery + Learning:**
+```
+Combine discovery with learning:
+1. Use explore_rest_patterns on a new API
+2. Test each discovered endpoint
+3. Save successful patterns with descriptive names
+4. Use analyze_rest_response to understand responses
+5. Save patterns for related endpoints too
+6. Check get_service_stats to see coverage for that service
+```
+
+**GraphQL Learning:**
+```
+Build GraphQL pattern library:
+1. Use introspect_graphql_schema to discover API structure
+2. Build and test queries for different types
+3. Save successful queries as patterns with meaningful names
+4. Search patterns by tags to find related queries
+5. Monitor which GraphQL patterns have highest success rates
+```
+
 ## Next Steps
 
 After successful testing:
@@ -744,6 +913,9 @@ After successful testing:
 | **introspect_graphql_schema** | Discover GraphQL structure | Understand API without docs | Get all types from SpaceX API |
 | **explore_rest_patterns** | Discover REST endpoints | Find endpoints via patterns | Discover "posts" endpoints |
 | **analyze_rest_response** | Analyze response structure | Understand data, find patterns | Detect pagination, extract IDs |
+| **save_api_pattern** | Save API patterns | Remember successful interactions | Save Bitcoin price fetch pattern |
+| **search_learned_patterns** | Search patterns | Find similar past patterns | Search for crypto-related patterns |
+| **get_service_stats** | Pattern statistics | Monitor pattern effectiveness | Get coingecko success rate |
 
 ### Supported Authentication Types
 
@@ -803,6 +975,34 @@ Service: exchangerate, Path: /latest/USD
 ```
 Get detailed Ethereum data from coingecko.
 Service: coingecko, Path: /coins/ethereum
+```
+
+**5. Save a pattern (Learning Tool):**
+```
+After successfully getting Bitcoin price, save it as a pattern.
+Use save_api_pattern with:
+- Service: coingecko
+- Name: Get Bitcoin Price in USD
+- Method: GET
+- Path: /simple/price
+- Query params: {"ids": "bitcoin", "vs_currencies": "usd"}
+- Tags: ["crypto", "bitcoin"]
+```
+
+**6. Search patterns (Learning Tool):**
+```
+Search for crypto-related patterns you've saved.
+Use search_learned_patterns with tags: ["crypto"]
+You should see the Bitcoin pattern you just saved.
+```
+
+**7. Get statistics (Learning Tool):**
+```
+Check your pattern learning progress.
+Use get_service_stats to see:
+- How many patterns saved
+- Success rates
+- Top patterns by quality
 ```
 
 ### Stock Market Tests (Requires Free API Keys)
