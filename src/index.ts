@@ -7,6 +7,8 @@ import {
 import { loadServiceRegistry } from './config/loader.js';
 import { APIClientManager } from './engine/client-manager.js';
 import { ToolRegistry } from './tools/registry.js';
+import { PatternLearningEngine } from './engine/pattern-learning.js';
+import { SQLitePatternStore } from './storage/stores/sqlite-store.js';
 
 // Initialize server
 const server = new Server(
@@ -23,6 +25,7 @@ const server = new Server(
 
 // Global instances
 let toolRegistry: ToolRegistry;
+let learningEngine: PatternLearningEngine;
 
 /**
  * Initialize the server with configuration
@@ -40,13 +43,36 @@ async function initializeServer() {
     // Initialize client manager
     const clientManager = new APIClientManager(registry);
 
+    // Initialize pattern learning engine
+    console.error('Initializing pattern learning engine...');
+    const patternStore = new SQLitePatternStore('./data/patterns.db');
+    await patternStore.initialize();
+    learningEngine = new PatternLearningEngine(patternStore, {
+      enabled: true,
+      autoSave: false, // Manual save only for now
+      minSuccessCount: 1,
+      maxPatterns: 10000,
+    });
+    console.error('Pattern learning engine initialized');
+
     // Initialize tool registry
-    toolRegistry = new ToolRegistry(clientManager);
+    toolRegistry = new ToolRegistry(clientManager, learningEngine);
 
     console.error(`Registered ${toolRegistry.getToolNames().length} tools: ${toolRegistry.getToolNames().join(', ')}`);
   } catch (error) {
     console.error('Failed to initialize server:', error);
     throw error;
+  }
+}
+
+/**
+ * Cleanup on shutdown
+ */
+async function cleanup() {
+  console.error('Shutting down server...');
+  if (learningEngine) {
+    await learningEngine.close();
+    console.error('Pattern learning engine closed');
   }
 }
 
@@ -120,6 +146,17 @@ async function main() {
   console.error('Supply Chain API MCP Server running on stdio');
   console.error('Ready to accept requests');
 }
+
+// Handle shutdown signals
+process.on('SIGINT', async () => {
+  await cleanup();
+  process.exit(0);
+});
+
+process.on('SIGTERM', async () => {
+  await cleanup();
+  process.exit(0);
+});
 
 // Start server
 main().catch((error) => {

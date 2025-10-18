@@ -3,7 +3,11 @@ import { CallGraphQLTool } from './generic/call-graphql.js';
 import { IntrospectGraphQLTool } from './discovery/introspect-graphql.js';
 import { ExploreRestPatternsTool } from './discovery/explore-rest-patterns.js';
 import { AnalyzeRestResponseTool } from './discovery/analyze-rest-response.js';
+import { SaveApiPatternTool } from './learning/save-pattern.js';
+import { SearchLearnedPatternsTool } from './learning/search-patterns.js';
+import { GetServiceStatsTool } from './learning/service-stats.js';
 import type { APIClientManager } from '../engine/client-manager.js';
+import type { PatternLearningEngine } from '../engine/pattern-learning.js';
 
 /**
  * Tool handler function type
@@ -26,7 +30,10 @@ export class ToolRegistry {
   private tools: Map<string, ToolHandler> = new Map();
   private definitions: Map<string, ToolDefinition> = new Map();
 
-  constructor(private clientManager: APIClientManager) {
+  constructor(
+    private clientManager: APIClientManager,
+    private learningEngine?: PatternLearningEngine
+  ) {
     this.registerBuiltInTools();
   }
 
@@ -68,6 +75,30 @@ export class ToolRegistry {
       AnalyzeRestResponseTool.getDefinition(),
       (input) => analyzeRestResponseTool.execute(input)
     );
+
+    // Register learning tools if learning engine is available
+    if (this.learningEngine) {
+      // Register save_api_pattern tool
+      const saveApiPatternTool = new SaveApiPatternTool(this.learningEngine);
+      this.registerTool(
+        SaveApiPatternTool.getDefinition(),
+        (input) => saveApiPatternTool.execute(input)
+      );
+
+      // Register search_learned_patterns tool
+      const searchLearnedPatternsTool = new SearchLearnedPatternsTool(this.learningEngine);
+      this.registerTool(
+        SearchLearnedPatternsTool.getDefinition(),
+        (input) => searchLearnedPatternsTool.execute(input)
+      );
+
+      // Register get_service_stats tool
+      const getServiceStatsTool = new GetServiceStatsTool(this.learningEngine);
+      this.registerTool(
+        GetServiceStatsTool.getDefinition(),
+        (input) => getServiceStatsTool.execute(input)
+      );
+    }
   }
 
   /**
