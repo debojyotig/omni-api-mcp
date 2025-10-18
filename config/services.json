@@ -73,32 +73,35 @@
     },
     "polygon": {
       "name": "Polygon.io Free Tier",
-      "description": "Stock market data, quotes, and aggregates - requires free API key",
+      "description": "Stock market data, quotes, and aggregates - requires free API key (sign up at polygon.io)",
       "type": "rest",
-      "enabled": true,
+      "enabled": false,
       "baseUrl": "https://api.polygon.io",
       "auth": {
         "type": "apiKey",
-        "apiKeyParam": "apiKey",
-        "apiKeyEnvVar": "POLYGON_API_KEY"
+        "apiKeyEnvVar": "POLYGON_API_KEY",
+        "apiKeyHeader": "Authorization"
       },
       "tags": ["stocks", "finance", "market"],
       "timeout": 15000,
-      "retries": 3
+      "retries": 3,
+      "documentation": "https://polygon.io/docs"
     },
     "alphavantage": {
       "name": "Alpha Vantage",
-      "description": "Stock market data, forex, crypto - requires free API key",
+      "description": "Stock market data, forex, crypto - requires free API key (get at alphavantage.co)",
       "type": "rest",
-      "enabled": true,
+      "enabled": false,
       "baseUrl": "https://www.alphavantage.co",
       "auth": {
-        "type": "custom",
-        "customProvider": "none"
+        "type": "apiKey",
+        "apiKeyEnvVar": "ALPHAVANTAGE_API_KEY",
+        "apiKeyHeader": "X-API-Key"
       },
       "tags": ["stocks", "finance", "market"],
       "timeout": 15000,
-      "retries": 3
+      "retries": 3,
+      "documentation": "https://www.alphavantage.co/documentation/"
     },
     "coincap": {
       "name": "CoinCap API",
@@ -141,6 +144,52 @@
       "tags": ["graphql", "space", "demo"],
       "timeout": 15000,
       "retries": 3
+    },
+    "example-bearer": {
+      "name": "Example: Bearer Token Auth",
+      "description": "Template for APIs that use bearer token authentication (disabled - configure with your API)",
+      "type": "rest",
+      "enabled": false,
+      "baseUrl": "https://api.example.com",
+      "auth": {
+        "type": "bearer",
+        "bearerToken": "${EXAMPLE_BEARER_TOKEN}"
+      },
+      "tags": ["example", "template"],
+      "timeout": 10000,
+      "retries": 2
+    },
+    "example-basic": {
+      "name": "Example: HTTP Basic Auth",
+      "description": "Template for APIs that use HTTP Basic authentication (disabled - configure with your API)",
+      "type": "rest",
+      "enabled": false,
+      "baseUrl": "https://api.example.com",
+      "auth": {
+        "type": "basic",
+        "username": "${EXAMPLE_USERNAME}",
+        "password": "${EXAMPLE_PASSWORD}"
+      },
+      "tags": ["example", "template"],
+      "timeout": 10000,
+      "retries": 2
+    },
+    "example-oauth2": {
+      "name": "Example: OAuth2 Client Credentials",
+      "description": "Template for APIs that use OAuth2 client credentials flow (disabled - configure with your API)",
+      "type": "rest",
+      "enabled": false,
+      "baseUrl": "https://api.example.com",
+      "auth": {
+        "type": "oauth2",
+        "clientId": "${EXAMPLE_CLIENT_ID}",
+        "clientSecret": "${EXAMPLE_CLIENT_SECRET}",
+        "tokenUrl": "https://api.example.com/oauth/token",
+        "scope": "read write"
+      },
+      "tags": ["example", "template"],
+      "timeout": 10000,
+      "retries": 2
     }
   }
 }
