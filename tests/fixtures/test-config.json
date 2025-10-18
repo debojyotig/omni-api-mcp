@@ -1,0 +1,29 @@
+{
+  "version": "1.0",
+  "services": {
+    "test-service": {
+      "name": "Test Service",
+      "description": "Service for testing",
+      "type": "rest",
+      "enabled": true,
+      "baseUrl": "https://api.test.example.com",
+      "auth": {
+        "type": "bearer",
+        "token": "test-token-123"
+      },
+      "tags": ["test"],
+      "timeout": 5000,
+      "retries": 2
+    },
+    "disabled-service": {
+      "name": "Disabled Service",
+      "type": "rest",
+      "enabled": false,
+      "baseUrl": "https://api.disabled.example.com",
+      "auth": {
+        "type": "bearer",
+        "token": "disabled-token"
+      }
+    }
+  }
+}

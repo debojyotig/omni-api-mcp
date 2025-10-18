@@ -1,0 +1,69 @@
+{
+  "version": "1.0",
+  "services": {
+    "orders": {
+      "name": "Orders Service",
+      "description": "Handles order management and fulfillment",
+      "type": "rest",
+      "enabled": true,
+      "baseUrl": "https://api.orders.internal.example.com",
+      "auth": {
+        "type": "bearer",
+        "tokenEnvVar": "ORDERS_API_TOKEN"
+      },
+      "tags": ["orders", "fulfillment"],
+      "timeout": 30000,
+      "retries": 3,
+      "rateLimit": {
+        "requestsPerSecond": 10
+      }
+    },
+    "catalog": {
+      "name": "Product Catalog",
+      "description": "Product information and inventory",
+      "type": "graphql",
+      "enabled": true,
+      "endpoint": "https://api.catalog.internal.example.com/graphql",
+      "auth": {
+        "type": "apiKey",
+        "apiKeyHeader": "X-Catalog-Key",
+        "apiKeyEnvVar": "CATALOG_API_KEY"
+      },
+      "tags": ["products", "inventory"],
+      "timeout": 30000,
+      "retries": 3
+    },
+    "members": {
+      "name": "Member Service",
+      "description": "Member profiles and authentication",
+      "type": "rest",
+      "enabled": true,
+      "baseUrl": "https://api.members.internal.example.com",
+      "auth": {
+        "type": "oauth2",
+        "tokenUrl": "https://auth.internal.example.com/oauth/token",
+        "clientIdEnvVar": "MEMBER_SERVICE_CLIENT_ID",
+        "clientSecretEnvVar": "MEMBER_SERVICE_CLIENT_SECRET",
+        "scope": "read:members"
+      },
+      "tags": ["members", "auth"],
+      "timeout": 30000,
+      "retries": 3
+    },
+    "fulfillment": {
+      "name": "Fulfillment Service",
+      "description": "Shipping and delivery tracking",
+      "type": "rest",
+      "enabled": true,
+      "baseUrl": "https://api.fulfillment.internal.example.com",
+      "auth": {
+        "type": "basic",
+        "usernameEnvVar": "FULFILLMENT_USER",
+        "passwordEnvVar": "FULFILLMENT_PASS"
+      },
+      "tags": ["shipping", "fulfillment"],
+      "timeout": 30000,
+      "retries": 3
+    }
+  }
+}

@@ -1,0 +1,88 @@
+import { CallRestApiTool } from './generic/call-rest-api.js';
+import type { APIClientManager } from '../engine/client-manager.js';
+
+/**
+ * Tool handler function type
+ */
+export type ToolHandler = (input: unknown) => Promise<any>;
+
+/**
+ * Tool definition for MCP
+ */
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  inputSchema: any;
+}
+
+/**
+ * ToolRegistry - Manages all MCP tools
+ */
+export class ToolRegistry {
+  private tools: Map<string, ToolHandler> = new Map();
+  private definitions: Map<string, ToolDefinition> = new Map();
+
+  constructor(private clientManager: APIClientManager) {
+    this.registerBuiltInTools();
+  }
+
+  /**
+   * Register built-in tools
+   */
+  private registerBuiltInTools(): void {
+    // Register call_rest_api tool
+    const callRestApiTool = new CallRestApiTool(this.clientManager);
+    this.registerTool(
+      CallRestApiTool.getDefinition(),
+      (input) => callRestApiTool.execute(input)
+    );
+  }
+
+  /**
+   * Register a tool
+   */
+  registerTool(definition: ToolDefinition, handler: ToolHandler): void {
+    this.tools.set(definition.name, handler);
+    this.definitions.set(definition.name, definition);
+  }
+
+  /**
+   * Execute a tool
+   */
+  async executeTool(name: string, input: unknown): Promise<any> {
+    const handler = this.tools.get(name);
+    if (!handler) {
+      throw new Error(`Tool not found: ${name}`);
+    }
+
+    return handler(input);
+  }
+
+  /**
+   * Get all tool definitions
+   */
+  getToolDefinitions(): ToolDefinition[] {
+    return Array.from(this.definitions.values());
+  }
+
+  /**
+   * Get a specific tool definition
+   */
+  getToolDefinition(name: string): ToolDefinition | undefined {
+    return this.definitions.get(name);
+  }
+
+  /**
+   * Check if a tool is registered
+   */
+  hasTool(name: string): boolean {
+    return this.tools.has(name);
+  }
+
+  /**
+   * Get list of registered tool names
+   */
+  getToolNames(): string[] {
+    return Array.from(this.tools.keys());
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "version": "1.0",
+  "services": {
+    "jsonplaceholder": {
+      "name": "JSONPlaceholder",
+      "description": "Free fake REST API for testing - provides posts, comments, users, todos",
+      "type": "rest",
+      "enabled": true,
+      "baseUrl": "https://jsonplaceholder.typicode.com",
+      "auth": {
+        "type": "custom",
+        "customProvider": "none"
+      },
+      "tags": ["testing", "demo"],
+      "timeout": 10000,
+      "retries": 2
+    },
+    "httpbin": {
+      "name": "HTTPBin",
+      "description": "HTTP Request & Response Service - useful for testing headers, methods, status codes",
+      "type": "rest",
+      "enabled": true,
+      "baseUrl": "https://httpbin.org",
+      "auth": {
+        "type": "custom",
+        "customProvider": "none"
+      },
+      "tags": ["testing", "debug"],
+      "timeout": 10000,
+      "retries": 2
+    },
+    "coinbase": {
+      "name": "Coinbase Public API",
+      "description": "Cryptocurrency exchange rates and market data - no auth required for public endpoints",
+      "type": "rest",
+      "enabled": true,
+      "baseUrl": "https://api.coinbase.com/v2",
+      "auth": {
+        "type": "custom",
+        "customProvider": "none"
+      },
+      "tags": ["crypto", "finance", "market"],
+      "timeout": 15000,
+      "retries": 3
+    },
+    "coingecko": {
+      "name": "CoinGecko API",
+      "description": "Cryptocurrency prices, market data, and historical charts",
+      "type": "rest",
+      "enabled": true,
+      "baseUrl": "https://api.coingecko.com/api/v3",
+      "auth": {
+        "type": "custom",
+        "customProvider": "none"
+      },
+      "tags": ["crypto", "finance", "market"],
+      "timeout": 15000,
+      "retries": 3
+    },
+    "exchangerate": {
+      "name": "Exchange Rate API",
+      "description": "Foreign exchange rates and currency conversion",
+      "type": "rest",
+      "enabled": true,
+      "baseUrl": "https://api.exchangerate-api.com/v4",
+      "auth": {
+        "type": "custom",
+        "customProvider": "none"
+      },
+      "tags": ["forex", "finance", "currency"],
+      "timeout": 10000,
+      "retries": 2
+    },
+    "polygon": {
+      "name": "Polygon.io Free Tier",
+      "description": "Stock market data, quotes, and aggregates - requires free API key",
+      "type": "rest",
+      "enabled": true,
+      "baseUrl": "https://api.polygon.io",
+      "auth": {
+        "type": "apiKey",
+        "apiKeyParam": "apiKey",
+        "apiKeyEnvVar": "POLYGON_API_KEY"
+      },
+      "tags": ["stocks", "finance", "market"],
+      "timeout": 15000,
+      "retries": 3
+    },
+    "alphavantage": {
+      "name": "Alpha Vantage",
+      "description": "Stock market data, forex, crypto - requires free API key",
+      "type": "rest",
+      "enabled": true,
+      "baseUrl": "https://www.alphavantage.co",
+      "auth": {
+        "type": "custom",
+        "customProvider": "none"
+      },
+      "tags": ["stocks", "finance", "market"],
+      "timeout": 15000,
+      "retries": 3
+    },
+    "coincap": {
+      "name": "CoinCap API",
+      "description": "Real-time cryptocurrency pricing and market data",
+      "type": "rest",
+      "enabled": true,
+      "baseUrl": "https://api.coincap.io/v2",
+      "auth": {
+        "type": "custom",
+        "customProvider": "none"
+      },
+      "tags": ["crypto", "finance", "market"],
+      "timeout": 10000,
+      "retries": 2
+    }
+  }
+}
