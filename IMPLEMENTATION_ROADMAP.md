@@ -686,9 +686,319 @@ src/engine/
 
 ---
 
+#### Task 3.9: Smart Auto-Save with Filtering
+**Estimated Time**: 2 hours
+**Dependencies**: Task 3.3 (Learning Tools)
+
+**Deliverables:**
+```typescript
+src/engine/
+├── pattern-auto-save.ts        # Smart auto-save engine
+└── pattern-filters.ts          # Filtering logic
+src/types/
+└── auto-save-config.ts         # Configuration types
+```
+
+**Background:**
+Currently, pattern learning uses manual save (autoSave: false), requiring explicit save_api_pattern tool calls. This task implements intelligent automatic pattern saving with configurable filters to capture valuable patterns while avoiding noise.
+
+**Goals:**
+- Automatically save high-quality, reusable patterns
+- Filter out sensitive data, one-time queries, and test calls
+- Provide configurable rules for what gets saved
+- Maintain pattern database quality
+
+**Actions:**
+
+1. **Create Auto-Save Configuration Schema**
+   ```typescript
+   interface AutoSaveConfig {
+     enabled: boolean;
+     mode: 'manual' | 'smart' | 'aggressive';
+     filters: {
+       // Quality filters
+       minSuccessRate?: number;           // e.g., 0.8 (80%)
+       minUsageCount?: number;             // e.g., 2 (used 2+ times)
+       minQualityScore?: number;           // e.g., 0.7
+
+       // Data filters
+       excludeSensitiveData: boolean;      // PII detection
+       excludeOneTimeQueries: boolean;     // Skip obvious one-offs
+       excludeTestPatterns: boolean;       // Skip test/* patterns
+
+       // Pattern type filters
+       allowedServices?: string[];         // Whitelist services
+       blockedServices?: string[];         // Blacklist services
+       allowedApiTypes?: ('rest' | 'graphql')[];
+
+       // Request characteristics
+       maxPathDepth?: number;              // Skip complex paths
+       requireTags?: boolean;              // Must have tags
+
+       // Performance filters
+       maxResponseTime?: number;           // Skip slow patterns (ms)
+       minCacheability?: number;           // Prefer cacheable patterns
+     };
+     triggers: {
+       saveOnSuccess: boolean;             // Save after successful call
+       saveOnRepeat: boolean;              // Save when used N times
+       saveOnUserRequest: boolean;         // Save when user says "remember"
+     };
+     limits: {
+       maxPatternsPerService?: number;     // Prevent bloat
+       maxTotalPatterns?: number;          // Global limit
+       deduplication: boolean;             // Prevent duplicate patterns
+     };
+   }
+   ```
+
+2. **Implement Pattern Quality Analyzer**
+   ```typescript
+   class PatternQualityAnalyzer {
+     // Analyze if pattern is worth saving
+     analyzePattern(pattern, context): QualityScore;
+
+     // Detect sensitive data in pattern
+     containsSensitiveData(pattern): boolean;
+
+     // Check if pattern is reusable
+     isReusable(pattern): boolean;
+
+     // Detect one-time query patterns
+     isOneTimeQuery(pattern): boolean;
+   }
+   ```
+
+3. **Implement Smart Auto-Save Engine**
+   ```typescript
+   class SmartAutoSaveEngine {
+     constructor(
+       learningEngine: PatternLearningEngine,
+       config: AutoSaveConfig
+     );
+
+     // Called after each API interaction
+     async onInteractionComplete(interaction: APIInteraction): Promise<void>;
+
+     // Decide if pattern should be saved
+     shouldSavePattern(pattern, context): SaveDecision;
+
+     // Apply filters
+     applyFilters(pattern): FilterResult;
+
+     // Deduplicate before saving
+     async deduplicatePattern(pattern): Promise<boolean>;
+   }
+   ```
+
+4. **Implement Sensitive Data Detection**
+   ```typescript
+   class SensitiveDataDetector {
+     // Detect PII in parameters
+     detectPII(data: any): boolean;
+
+     // Check for auth tokens, passwords
+     containsCredentials(data: any): boolean;
+
+     // Detect account IDs, SSN, etc.
+     containsIdentifiers(data: any): boolean;
+
+     // Sanitize pattern before saving
+     sanitize(pattern): SanitizedPattern;
+   }
+   ```
+
+5. **Implement Pattern Deduplication**
+   ```typescript
+   class PatternDeduplicator {
+     // Check if similar pattern exists
+     async findSimilarPatterns(pattern): Promise<APIPattern[]>;
+
+     // Calculate similarity score
+     calculateSimilarity(p1, p2): number;
+
+     // Merge patterns if too similar
+     async mergePatterns(existing, new): Promise<APIPattern>;
+   }
+   ```
+
+6. **Add Usage Tracking for Auto-Save Triggers**
+   - Track API call frequency
+   - Detect repeated patterns (same endpoint + params)
+   - Save pattern after N successful uses
+   - Example: After calling same endpoint 3 times successfully, auto-save
+
+7. **Integration Points**
+   - Hook into PatternLearningEngine.recordInteraction()
+   - Add to CallRestApiTool and CallGraphQLTool
+   - Emit events for pattern save decisions
+   - Add logging for auto-save activity
+
+8. **Configuration Presets**
+   ```typescript
+   const AUTO_SAVE_PRESETS = {
+     manual: {
+       enabled: false,
+       // Current behavior - no auto-save
+     },
+
+     smart: {
+       enabled: true,
+       mode: 'smart',
+       filters: {
+         minUsageCount: 2,
+         excludeSensitiveData: true,
+         excludeOneTimeQueries: true,
+         excludeTestPatterns: true,
+         maxResponseTime: 5000,
+       },
+       triggers: {
+         saveOnSuccess: false,
+         saveOnRepeat: true,
+         saveOnUserRequest: true,
+       }
+     },
+
+     aggressive: {
+       enabled: true,
+       mode: 'aggressive',
+       filters: {
+         minSuccessRate: 0.5,
+         excludeSensitiveData: true,
+       },
+       triggers: {
+         saveOnSuccess: true,
+         saveOnRepeat: true,
+         saveOnUserRequest: true,
+       }
+     }
+   };
+   ```
+
+**Testing:**
+```typescript
+describe('SmartAutoSaveEngine', () => {
+  it('should save pattern after 2 successful uses', async () => {
+    const engine = new SmartAutoSaveEngine(learningEngine, smartConfig);
+
+    // First use - not saved
+    await engine.onInteractionComplete(bitcoinPriceCall1);
+    expect(await store.getPattern(patternId)).toBeUndefined();
+
+    // Second use - auto-saved!
+    await engine.onInteractionComplete(bitcoinPriceCall2);
+    expect(await store.getPattern(patternId)).toBeDefined();
+  });
+
+  it('should exclude patterns with sensitive data', async () => {
+    const pattern = createPattern({
+      queryParams: { accountId: '123-45-6789', ssn: 'xxx' }
+    });
+
+    const result = await engine.shouldSavePattern(pattern);
+    expect(result.shouldSave).toBe(false);
+    expect(result.reason).toContain('sensitive data');
+  });
+
+  it('should deduplicate similar patterns', async () => {
+    // Save Bitcoin price pattern
+    await engine.savePattern(bitcoinPattern);
+
+    // Try to save very similar pattern
+    const similarPattern = { ...bitcoinPattern, tags: ['crypto'] };
+    await engine.onInteractionComplete(similarPattern);
+
+    // Should merge, not create duplicate
+    const patterns = await store.getAllPatterns();
+    expect(patterns.length).toBe(1);
+  });
+
+  it('should respect per-service pattern limits', async () => {
+    const engine = new SmartAutoSaveEngine(learningEngine, {
+      limits: { maxPatternsPerService: 10 }
+    });
+
+    // Save 10 patterns for coingecko
+    for (let i = 0; i < 10; i++) {
+      await engine.savePattern(createCoinGeckoPattern(i));
+    }
+
+    // 11th pattern should not be saved
+    const result = await engine.shouldSavePattern(createCoinGeckoPattern(11));
+    expect(result.shouldSave).toBe(false);
+    expect(result.reason).toContain('service limit');
+  });
+});
+```
+
+**Usage Examples:**
+
+*Mode 1: Manual (Current)*
+```typescript
+// In index.ts
+learningEngine = new PatternLearningEngine(patternStore, {
+  autoSave: false  // User/agent must explicitly call save_api_pattern
+});
+```
+
+*Mode 2: Smart Auto-Save*
+```typescript
+// In index.ts
+const autoSaveEngine = new SmartAutoSaveEngine(learningEngine, AUTO_SAVE_PRESETS.smart);
+
+// Patterns automatically saved after 2 successful uses
+// Filters out sensitive data, one-time queries
+// Agent can still manually save via save_api_pattern tool
+```
+
+*Mode 3: Aggressive Auto-Save*
+```typescript
+// In index.ts
+const autoSaveEngine = new SmartAutoSaveEngine(learningEngine, AUTO_SAVE_PRESETS.aggressive);
+
+// Saves almost everything (except sensitive data)
+// Good for initial learning phase
+// Can switch to 'smart' mode later
+```
+
+**Benefits:**
+- **Reduced Agent Overhead**: No need to explicitly call save_api_pattern
+- **Better Coverage**: Captures patterns agent might forget to save
+- **Quality Control**: Filters prevent database pollution
+- **Privacy Protection**: Sensitive data never saved
+- **Flexible**: Can switch between manual/smart/aggressive modes
+- **Learning Efficiency**: Builds pattern library faster
+
+**Potential Issues & Solutions:**
+- **False Positives (saving junk)**: Use minUsageCount filter (save only repeated patterns)
+- **False Negatives (missing good patterns)**: Provide manual override via save_api_pattern tool
+- **Performance**: Async processing, batch saves
+- **Storage Bloat**: Limits per service, deduplication, quality thresholds
+
+**Configuration Location:**
+```bash
+# In .env
+AUTO_SAVE_MODE=smart  # manual | smart | aggressive
+
+# Or in config/server.json
+{
+  "patternLearning": {
+    "autoSave": {
+      "mode": "smart",
+      "filters": { ... }
+    }
+  }
+}
+```
+
+**Checkpoint File:** `checkpoints/3.9-smart-auto-save.md`
+
+---
+
 ### Phase 3 Completion Criteria
 
 - [ ] Patterns are saved and searchable
+- [ ] Smart auto-save filters work correctly (optional)
 - [ ] Schema caching works
 - [ ] Circuit breaker prevents cascading failures
 - [ ] Retries work with backoff
@@ -697,7 +1007,7 @@ src/engine/
 - [ ] All Phase 3 tests pass
 
 **Phase 3 Deliverable:**
-Production-grade MCP server with resilience and learning.
+Production-grade MCP server with resilience and intelligent learning.
 
 ---
 
@@ -919,7 +1229,8 @@ Phase 3 (Advanced)
 ├─ 3.5 Circuit Breaker (needs Phase 1)
 ├─ 3.6 Retry Logic (needs Phase 1)
 ├─ 3.7 Rate Limiter (needs Phase 1)
-└─ 3.8 Response Processor (needs Phase 2)
+├─ 3.8 Response Processor (needs Phase 2)
+└─ 3.9 Smart Auto-Save (needs 3.3) [OPTIONAL]
 
 Phase 4 (Hardening)
 ├─ 4.1 Unit Tests (needs Phases 1-3)
@@ -936,10 +1247,10 @@ Phase 4 (Hardening)
 
 - **Phase 1**: 3-4 hours (2-3 sessions)
 - **Phase 2**: 6-8 hours (3-4 sessions)
-- **Phase 3**: 5-7 hours (2-3 sessions)
+- **Phase 3**: 5-7 hours (2-3 sessions) + 2 hours if Task 3.9 included
 - **Phase 4**: 4-5 hours (2-3 sessions)
 
-**Total**: 18-24 hours over 9-13 sessions
+**Total**: 18-24 hours over 9-13 sessions (20-26 hours with Task 3.9)
 
 ---
 
