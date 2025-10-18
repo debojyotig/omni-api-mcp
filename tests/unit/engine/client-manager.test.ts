@@ -134,11 +134,11 @@ describe('APIClientManager', () => {
     it('should clear all cached clients', () => {
       manager.getClient('orders');
       const stats1 = manager.getStats();
-      expect(stats1.activeClients).toBe(1);
+      expect(stats1.activeRESTClients).toBe(1);
 
       manager.closeAll();
       const stats2 = manager.getStats();
-      expect(stats2.activeClients).toBe(0);
+      expect(stats2.activeRESTClients).toBe(0);
     });
   });
 
@@ -149,14 +149,16 @@ describe('APIClientManager', () => {
       expect(stats.totalServices).toBe(3);
       expect(stats.enabledServices).toBe(2);
       expect(stats.restServices).toBe(1);
-      expect(stats.activeClients).toBe(0);
+      expect(stats.activeRESTClients).toBe(0);
+      expect(stats.graphqlServices).toBe(1); // catalog service is GraphQL
+      expect(stats.activeGraphQLClients).toBe(0);
     });
 
     it('should track active clients', () => {
       manager.getClient('orders');
       const stats = manager.getStats();
 
-      expect(stats.activeClients).toBe(1);
+      expect(stats.activeRESTClients).toBe(1);
     });
   });
 
