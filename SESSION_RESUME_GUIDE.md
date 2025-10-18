@@ -278,14 +278,14 @@ SESSION_RESUME_GUIDE.md        # This file
    npm run build
    ```
 
-2. **Create Checkpoint**
+2. **Create Checkpoint** (MANDATORY)
    ```bash
    # Copy template from IMPLEMENTATION_ROADMAP.md
    # Fill in what was completed
    # Save to checkpoints/[task-id]-[task-name].md
    ```
 
-3. **Update Progress File**
+3. **Update Progress File** (MANDATORY)
    ```json
    {
      "currentTask": "next-task-id",
@@ -300,11 +300,132 @@ SESSION_RESUME_GUIDE.md        # This file
    }
    ```
 
-4. **Commit Work** (if using git)
+4. **Commit Work** (MANDATORY - At Every Checkpoint)
    ```bash
    git add .
-   git commit -m "Completed task X.Y: [task name]"
+   git commit -m "feat: Completed task X.Y: [task name]
+
+   - Brief description of what was implemented
+   - Key features added
+   - Tests written and passing
+
+   🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+   Co-Authored-By: Claude <noreply@anthropic.com>"
    ```
+
+   **IMPORTANT:** You MUST commit at the completion of every task/checkpoint. This ensures:
+   - Work is not lost if the session ends unexpectedly
+   - Clear history of what was accomplished in each step
+   - Easy rollback if something breaks
+   - Git history aligns with checkpoints
+
+   **Never skip commits** - they are as mandatory as tests and checkpoints.
+
+---
+
+## Git Commit Policy (MANDATORY)
+
+### Commit at Every Checkpoint
+
+**Rule:** You MUST create a git commit at the completion of every task/checkpoint.
+
+**Why This Matters:**
+1. **Prevents Data Loss:** If session ends unexpectedly, work is saved
+2. **Clear History:** Easy to see what was accomplished in each step
+3. **Easy Rollback:** Can revert to any checkpoint if something breaks
+4. **Aligns with Documentation:** Git history matches checkpoint files
+5. **Session Resume:** Next session can see exactly what was done
+
+### Commit Message Format
+
+Use this format for all commits:
+
+```bash
+git commit -m "feat: Complete Task X.Y: [Task Name]
+
+[Brief description of what was implemented - 2-3 bullet points]
+
+Key Features:
+- Feature 1
+- Feature 2
+- Feature 3
+
+Tests: XX new tests, all passing
+LOC: ~XXX lines added
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+Co-Authored-By: Claude <noreply@anthropic.com>"
+```
+
+### When to Commit
+
+✅ **DO commit:**
+- After completing a task (Task 1.1, 1.2, etc.)
+- After writing checkpoint file
+- After all tests pass
+- Before ending session
+
+❌ **DON'T commit:**
+- Broken/failing code
+- Incomplete tasks (unless session must end)
+- Without running tests first
+
+### Example Workflow
+
+```bash
+# 1. Complete task implementation
+# 2. Write tests - ensure all pass
+npm test
+
+# 3. Build - ensure no errors
+npm run build
+
+# 4. Create checkpoint file
+vim checkpoints/X.Y-task-name.md
+
+# 5. Update progress file
+vim IMPLEMENTATION_PROGRESS.json
+
+# 6. Stage all changes
+git add .
+
+# 7. Review what's being committed
+git status
+
+# 8. Commit with descriptive message
+git commit -m "feat: Complete Task X.Y: [Task Name]
+...
+"
+
+# 9. Verify commit was created
+git log -1 --stat
+```
+
+### Recovering from Uncommitted Work
+
+If you realize you haven't committed:
+
+```bash
+# Check what's uncommitted
+git status
+
+# Review changes
+git diff
+
+# If changes are complete and tests pass:
+git add .
+git commit -m "feat: Complete Task X.Y..."
+
+# If changes are incomplete but session must end:
+git add .
+git commit -m "WIP: Partial progress on Task X.Y
+
+[Describe what works and what doesn't]
+
+Status: Incomplete - continue in next session"
+```
 
 ---
 
@@ -404,13 +525,14 @@ npx @modelcontextprotocol/inspector node dist/index.js
 
 ## Success Criteria Checklist
 
-### After Each Task:
+### After Each Task (ALL MANDATORY):
 - [ ] Code compiles without errors
 - [ ] Tests written and passing
 - [ ] Follows best practices
 - [ ] Checkpoint file created
 - [ ] Progress file updated
 - [ ] Next steps documented
+- [ ] **Changes committed to git** ← MANDATORY, DO NOT SKIP
 
 ### After Phase 1:
 - [ ] MCP server starts successfully
