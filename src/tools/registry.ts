@@ -1,6 +1,7 @@
 import { CallRestApiTool } from './generic/call-rest-api.js';
 import { CallGraphQLTool } from './generic/call-graphql.js';
 import { IntrospectGraphQLTool } from './discovery/introspect-graphql.js';
+import { ExploreRestPatternsTool } from './discovery/explore-rest-patterns.js';
 import type { APIClientManager } from '../engine/client-manager.js';
 
 /**
@@ -51,6 +52,13 @@ export class ToolRegistry {
     this.registerTool(
       IntrospectGraphQLTool.getDefinition(),
       (input) => introspectGraphQLTool.execute(input)
+    );
+
+    // Register explore_rest_patterns tool
+    const exploreRestPatternsTool = new ExploreRestPatternsTool(this.clientManager);
+    this.registerTool(
+      ExploreRestPatternsTool.getDefinition(),
+      (input) => exploreRestPatternsTool.execute(input)
     );
   }
 
