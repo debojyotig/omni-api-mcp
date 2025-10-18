@@ -1,5 +1,6 @@
 import { CallRestApiTool } from './generic/call-rest-api.js';
 import { CallGraphQLTool } from './generic/call-graphql.js';
+import { IntrospectGraphQLTool } from './discovery/introspect-graphql.js';
 import type { APIClientManager } from '../engine/client-manager.js';
 
 /**
@@ -43,6 +44,13 @@ export class ToolRegistry {
     this.registerTool(
       CallGraphQLTool.getDefinition(),
       (input) => callGraphQLTool.execute(input)
+    );
+
+    // Register introspect_graphql_schema tool
+    const introspectGraphQLTool = new IntrospectGraphQLTool(this.clientManager);
+    this.registerTool(
+      IntrospectGraphQLTool.getDefinition(),
+      (input) => introspectGraphQLTool.execute(input)
     );
   }
 
