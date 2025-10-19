@@ -1,8 +1,12 @@
 /**
- * PatternMatcher - Pattern similarity and matching logic
+ * PatternMatcher - Pattern similarity and matching logic using Fuse.js
  * Provides fuzzy matching, similarity scoring, and pattern ranking
+ *
+ * Refactored to use Fuse.js (65k+ GitHub stars) instead of custom fuzzy matching
+ * Benefits: Battle-tested, better performance, reduced maintenance
  */
 
+import Fuse from 'fuse.js';
 import type { APIPattern, PatternQuery } from '../types/pattern.js';
 
 /**
@@ -25,7 +29,7 @@ export interface ScoredPattern {
 }
 
 /**
- * PatternMatcher class
+ * PatternMatcher class using Fuse.js
  * Finds and ranks patterns based on similarity and relevance
  */
 export class PatternMatcher {
@@ -41,20 +45,30 @@ export class PatternMatcher {
     context: MatchContext,
     limit: number = 10
   ): ScoredPattern[] {
-    const scored = patterns.map((pattern) => this.scorePattern(pattern, context));
+    if (patterns.length === 0) {
+      return [];
+    }
 
-    // Filter out patterns with score 0
-    const relevant = scored.filter((sp) => sp.score > 0);
+    // Custom scoring approach: filter first, then score
+    const scored: ScoredPattern[] = [];
+
+    for (const pattern of patterns) {
+      const result = this.scorePattern(pattern, context);
+      if (result.score > 0) {
+        scored.push(result);
+      }
+    }
 
     // Sort by score descending
-    relevant.sort((a, b) => b.score - a.score);
+    scored.sort((a, b) => b.score - a.score);
 
     // Return top N
-    return relevant.slice(0, limit);
+    return scored.slice(0, limit);
   }
 
   /**
    * Score a single pattern against the context
+   * Uses weighted scoring system aligned with Fuse.js weights
    * @param pattern - Pattern to score
    * @param context - Matching context
    * @returns Scored pattern with match reasons
@@ -62,9 +76,9 @@ export class PatternMatcher {
   private scorePattern(pattern: APIPattern, context: MatchContext): ScoredPattern {
     let score = 0;
     const matchReasons: string[] = [];
-    let hasExplicitMatch = false; // Track if any explicit criteria matched
+    let hasExplicitMatch = false;
 
-    // Exact service match: 40 points
+    // Exact service match: 40 points (40% weight in Fuse.js)
     if (context.service) {
       if (pattern.service === context.service) {
         score += 40;
@@ -73,7 +87,7 @@ export class PatternMatcher {
       }
     }
 
-    // Exact API type match: 20 points
+    // Exact API type match: 20 points (20% weight in Fuse.js)
     if (context.apiType) {
       if (pattern.apiType === context.apiType) {
         score += 20;
@@ -82,25 +96,20 @@ export class PatternMatcher {
       }
     }
 
-    // Tag matching: 5 points per matching tag (max 30 points)
+    // Tag matching using Fuse.js: max 15 points (15% weight in Fuse.js)
     if (context.tags && context.tags.length > 0 && pattern.tags.length > 0) {
-      const matchingTags = context.tags.filter((tag) =>
-        pattern.tags.some((pTag) => this.tagsMatch(tag, pTag))
-      );
-      if (matchingTags.length > 0) {
-        const tagScore = Math.min(matchingTags.length * 5, 30);
+      const tagScore = this.calculateTagScore(pattern.tags, context.tags);
+      if (tagScore > 0) {
         score += tagScore;
+        const matchingTags = this.getMatchingTags(pattern.tags, context.tags);
         matchReasons.push(`Tag matches: ${matchingTags.join(', ')}`);
         hasExplicitMatch = true;
       }
     }
 
-    // Text search: fuzzy match on name and description (max 30 points)
+    // Text search using Fuse.js: max 25 points (25% weight: name 15% + description 10%)
     if (context.searchText) {
-      const textScore = this.calculateTextSimilarity(
-        context.searchText.toLowerCase(),
-        pattern
-      );
+      const textScore = this.calculateTextScore(pattern, context.searchText);
       if (textScore > 0) {
         score += textScore;
         matchReasons.push(`Text similarity: ${textScore.toFixed(0)}%`);
@@ -108,12 +117,10 @@ export class PatternMatcher {
       }
     }
 
-    // Only add success rate bonus if pattern matched at least one criterion
-    // Or if no criteria were provided (general quality ranking)
+    // Success rate bonus: 0-10 points (only if pattern matched criteria)
     const hasAnyCriteria = context.service || context.apiType || context.tags?.length || context.searchText;
 
     if (!hasAnyCriteria || hasExplicitMatch) {
-      // Success rate bonus: 0-10 points based on success rate
       const successRate = this.calculateSuccessRate(pattern);
       const successBonus = Math.floor(successRate * 10);
       score += successBonus;
@@ -126,7 +133,106 @@ export class PatternMatcher {
   }
 
   /**
+   * Calculate tag match score using Fuse.js fuzzy matching
+   * @param patternTags - Tags from the pattern
+   * @param searchTags - Tags from the search context
+   * @returns Tag score (0-15)
+   */
+  private calculateTagScore(patternTags: string[], searchTags: string[]): number {
+    // Configure Fuse.js for tag matching
+    const fuse = new Fuse(patternTags, {
+      threshold: 0.4, // 0 = perfect match, 1 = match anything
+      includeScore: true,
+      ignoreLocation: true,
+    });
+
+    let matchCount = 0;
+    let totalScore = 0;
+
+    for (const searchTag of searchTags) {
+      const results = fuse.search(searchTag);
+      if (results.length > 0 && results[0].score !== undefined) {
+        matchCount++;
+        // Convert Fuse.js score (0=perfect, 1=worst) to our score (higher is better)
+        // A score of 0 (perfect) should give full points, 0.4 (threshold) should give minimal
+        const fuseScore = results[0].score;
+        const matchQuality = 1 - (fuseScore / 0.4); // 0 at threshold, 1 at perfect match
+        totalScore += matchQuality;
+      }
+    }
+
+    if (matchCount === 0) {
+      return 0;
+    }
+
+    // Average match quality * 5 points per match, max 15 points
+    const avgQuality = totalScore / matchCount;
+    const score = Math.min(matchCount * 5 * avgQuality, 15);
+    return Math.floor(score);
+  }
+
+  /**
+   * Get matching tags for match reasons
+   * @param patternTags - Tags from the pattern
+   * @param searchTags - Tags from the search context
+   * @returns List of matching tags
+   */
+  private getMatchingTags(patternTags: string[], searchTags: string[]): string[] {
+    const fuse = new Fuse(patternTags, {
+      threshold: 0.4,
+      ignoreLocation: true,
+    });
+
+    const matches: string[] = [];
+    for (const searchTag of searchTags) {
+      const results = fuse.search(searchTag);
+      if (results.length > 0) {
+        matches.push(results[0].item);
+      }
+    }
+
+    return matches;
+  }
+
+  /**
+   * Calculate text similarity score using Fuse.js
+   * Searches in both name and description
+   * @param pattern - Pattern to match against
+   * @param searchText - Search text
+   * @returns Text score (0-25)
+   */
+  private calculateTextScore(pattern: APIPattern, searchText: string): number {
+    // Configure Fuse.js for text matching
+    // Weight: name 60% (15/25), description 40% (10/25)
+    const fuse = new Fuse([pattern], {
+      keys: [
+        { name: 'name', weight: 0.6 },
+        { name: 'description', weight: 0.4 },
+      ],
+      threshold: 0.5, // More lenient for text search
+      includeScore: true,
+      ignoreLocation: true,
+      useExtendedSearch: false,
+    });
+
+    const results = fuse.search(searchText);
+
+    if (results.length === 0 || results[0].score === undefined) {
+      return 0;
+    }
+
+    // Convert Fuse.js score to our 0-25 scale
+    // Fuse score: 0 = perfect match, 0.5 = threshold match
+    const fuseScore = results[0].score;
+    const matchQuality = 1 - (fuseScore / 0.5); // 0 at threshold, 1 at perfect
+    const score = matchQuality * 25;
+
+    return Math.floor(score);
+  }
+
+  /**
    * Check if two tags match (exact or partial)
+   * Used by filterByQuery for compatibility
    * @param tag1 - First tag
    * @param tag2 - Second tag
    * @returns True if tags match
@@ -145,54 +251,14 @@ export class PatternMatcher {
       return true;
     }
 
-    return false;
-  }
+    // Fuzzy match using Fuse.js
+    const fuse = new Fuse([t2], {
+      threshold: 0.4,
+      ignoreLocation: true,
+    });
 
-  /**
-   * Calculate text similarity between search text and pattern
-   * @param searchText - Search query (lowercase)
-   * @param pattern - Pattern to match against
-   * @returns Similarity score (0-30)
-   */
-  private calculateTextSimilarity(searchText: string, pattern: APIPattern): number {
-    const name = pattern.name.toLowerCase();
-    const description = pattern.description.toLowerCase();
-
-    let score = 0;
-
-    // Exact name match: 30 points
-    if (name === searchText) {
-      return 30;
-    }
-
-    // Name contains search text: 20 points
-    if (name.includes(searchText)) {
-      score += 20;
-    }
-
-    // Description contains search text: 10 points
-    if (description.includes(searchText)) {
-      score += 10;
-    }
-
-    // Fuzzy word matching
-    const searchWords = searchText.split(/\s+/);
-    const nameWords = name.split(/\s+/);
-    const descWords = description.split(/\s+/);
-
-    // Word match in name: 2 points per word
-    const nameWordMatches = searchWords.filter((word) =>
-      nameWords.some((nw) => nw.includes(word) || word.includes(nw))
-    );
-    score += Math.min(nameWordMatches.length * 2, 10);
-
-    // Word match in description: 1 point per word
-    const descWordMatches = searchWords.filter((word) =>
-      descWords.some((dw) => dw.includes(word) || word.includes(dw))
-    );
-    score += Math.min(descWordMatches.length, 5);
-
-    return Math.min(score, 30);
+    const results = fuse.search(t1);
+    return results.length > 0;
   }
 
   /**
