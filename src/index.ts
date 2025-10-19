@@ -52,8 +52,15 @@ async function initializeServer() {
       autoSave: false, // Manual save only for now
       minSuccessCount: 1,
       maxPatterns: 10000,
+      semanticSearch: {
+        enabled: true, // Enable semantic search with embeddings
+        hybridWeights: {
+          fuzzy: 0.6,    // 60% weight for fuzzy matching
+          semantic: 0.4, // 40% weight for semantic similarity
+        },
+      },
     });
-    console.error('Pattern learning engine initialized');
+    console.error('Pattern learning engine initialized (semantic search enabled)');
 
     // Initialize tool registry
     toolRegistry = new ToolRegistry(clientManager, learningEngine);

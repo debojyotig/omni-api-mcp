@@ -7,6 +7,12 @@ import type { PatternStore } from '../storage/pattern-store.js';
 import type { APIPattern, RestPattern, GraphQLPattern, PatternQuery } from '../types/pattern.js';
 import { PatternMatcher, type MatchContext } from './pattern-matcher.js';
 
+// Conditional imports for semantic search (optional feature)
+// Import types to avoid Jest/ESM issues
+type EmbeddingGenerator = import('./embedding-generator.js').EmbeddingGenerator;
+type SemanticSearch = import('./semantic-search.js').SemanticSearch;
+type HybridPatternSearch = import('./hybrid-search.js').HybridPatternSearch;
+
 /**
  * Configuration for pattern learning
  */
@@ -15,6 +21,13 @@ export interface LearningConfig {
   autoSave: boolean; // Automatically save successful patterns
   minSuccessCount: number; // Minimum successes before saving pattern
   maxPatterns: number; // Maximum patterns to store
+  semanticSearch?: {
+    enabled: boolean; // Enable semantic search with embeddings
+    hybridWeights?: {
+      fuzzy: number; // Weight for fuzzy matching (default: 0.6)
+      semantic: number; // Weight for semantic similarity (default: 0.4)
+    };
+  };
 }
 
 /**
@@ -51,6 +64,9 @@ export class PatternLearningEngine {
   private patternStore: PatternStore;
   private patternMatcher: PatternMatcher;
   private config: LearningConfig;
+  private embeddingGenerator?: EmbeddingGenerator;
+  private semanticSearch?: SemanticSearch;
+  private hybridSearch?: HybridPatternSearch;
 
   constructor(patternStore: PatternStore, config?: Partial<LearningConfig>) {
     this.patternStore = patternStore;
@@ -66,9 +82,36 @@ export class PatternLearningEngine {
 
   /**
    * Initialize the learning engine
+   * Loads semantic search components if enabled
    */
   async initialize(): Promise<void> {
     await this.patternStore.initialize();
+
+    // Dynamically import and initialize semantic search components if enabled
+    if (this.config.semanticSearch?.enabled) {
+      try {
+        const { EmbeddingGenerator } = await import('./embedding-generator.js');
+        const { SemanticSearch } = await import('./semantic-search.js');
+        const { HybridPatternSearch } = await import('./hybrid-search.js');
+
+        this.embeddingGenerator = new EmbeddingGenerator();
+        this.semanticSearch = new SemanticSearch(this.embeddingGenerator);
+        this.hybridSearch = new HybridPatternSearch(
+          this.patternMatcher,
+          this.semanticSearch,
+          {
+            enabled: true,
+            weights: this.config.semanticSearch.hybridWeights || {
+              fuzzy: 0.6,
+              semantic: 0.4,
+            },
+          }
+        );
+      } catch (error) {
+        console.error('Failed to initialize semantic search:', error);
+        console.error('Semantic search will be disabled');
+      }
+    }
   }
 
   /**
@@ -112,11 +155,19 @@ export class PatternLearningEngine {
 
   /**
    * Manually save a pattern
+   * Generates embedding if semantic search is enabled
    * @param pattern - Pattern to save
    */
   async savePattern(pattern: APIPattern): Promise<void> {
     if (!this.config.enabled) {
       return;
+    }
+
+    // Generate embedding if semantic search is enabled
+    if (this.embeddingGenerator && this.config.semanticSearch?.enabled) {
+      const text = `${pattern.name}. ${pattern.description}`;
+      const embedding = await this.embeddingGenerator.generate(text);
+      (pattern as any).embedding = embedding;
     }
 
     // Check pattern limit
@@ -147,6 +198,7 @@ export class PatternLearningEngine {
   /**
    * Suggest patterns based on context
    * Returns patterns ranked by relevance and quality
+   * Uses hybrid search (fuzzy + semantic) when enabled
    * @param context - Suggestion context
    * @returns Suggested patterns with scores
    */
@@ -167,7 +219,23 @@ export class PatternLearningEngine {
         searchText: context.searchText,
       };
 
-      // Use pattern matcher to find and score similar patterns
+      // Use hybrid search if semantic search is enabled and we have search text
+      if (this.hybridSearch && context.searchText) {
+        // Filter patterns that have embeddings
+        const patternsWithEmbeddings = patterns.filter(p => (p as any).embedding);
+
+        if (patternsWithEmbeddings.length > 0) {
+          // Use hybrid search (fuzzy + semantic)
+          return await this.hybridSearch.search(
+            patternsWithEmbeddings,
+            matchContext,
+            context.limit || 10
+          );
+        }
+        // If no patterns have embeddings yet, fall through to fuzzy-only
+      }
+
+      // Use pattern matcher (fuzzy-only) to find and score similar patterns
       return this.patternMatcher.findSimilar(
         patterns,
         matchContext,
@@ -306,8 +374,13 @@ export class PatternLearningEngine {
 
   /**
    * Close the learning engine and storage backend
+   * Disposes of embedding generator resources if enabled
    */
   async close(): Promise<void> {
+    // Dispose of embedding generator resources
+    if (this.embeddingGenerator) {
+      await this.embeddingGenerator.dispose();
+    }
     await this.patternStore.close();
   }
 

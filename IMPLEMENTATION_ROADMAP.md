@@ -863,6 +863,171 @@ async function migrateExistingPatterns() {
 
 ---
 
+#### Task 3.6.1: Integrate Semantic Search into MCP Tools
+**Estimated Time**: 1.5 hours
+**Dependencies**: Task 3.6 (Semantic Search Enhancement)
+**Priority**: MEDIUM - Expose semantic search functionality via MCP
+
+**Background:**
+Task 3.6 built the semantic search foundation (EmbeddingGenerator, SemanticSearch, HybridPatternSearch), but it's not currently exposed through the MCP tools. Users can't leverage semantic search when searching for patterns via the `search_learned_patterns` tool. This task integrates the semantic search components into the pattern learning engine and MCP tools.
+
+**Deliverables:**
+```typescript
+src/engine/pattern-learning.ts      # Updated to use HybridPatternSearch
+src/tools/learning/save-pattern.ts  # Generate embeddings on save
+src/tools/learning/search-patterns.ts # Optional semantic mode parameter
+tests/                               # Integration tests
+```
+
+**Actions:**
+1. Modify `PatternLearningEngine` to initialize and use `HybridPatternSearch` instead of `PatternMatcher` alone
+2. Update `savePattern()` in pattern-learning.ts to generate embeddings when saving patterns
+3. Add optional `searchMode` parameter to `search_learned_patterns` tool (fuzzy|semantic|hybrid)
+4. Generate embeddings for existing patterns in database (migration)
+5. Add configuration to enable/disable semantic search
+6. Test semantic search through MCP server
+
+**Configuration:**
+```typescript
+interface PatternLearningConfig {
+  enabled: boolean;
+  storageType: 'sqlite' | 'json';
+  semanticSearch?: {
+    enabled: boolean;           // Enable semantic search
+    hybridWeights?: {
+      fuzzy: number;           // Default: 0.6
+      semantic: number;        // Default: 0.4
+    };
+  };
+}
+```
+
+**Code Changes:**
+
+**1. Update PatternLearningEngine:**
+```typescript
+// src/engine/pattern-learning.ts
+
+import { HybridPatternSearch } from './hybrid-search.js';
+import { SemanticSearch } from './semantic-search.js';
+import { EmbeddingGenerator } from './embedding-generator.js';
+
+export class PatternLearningEngine {
+  private embeddingGenerator?: EmbeddingGenerator;
+  private semanticSearch?: SemanticSearch;
+  private hybridSearch?: HybridPatternSearch;
+
+  constructor(config: PatternLearningConfig, patternStore: PatternStore) {
+    this.config = config;
+    this.patternStore = patternStore;
+    this.patternMatcher = new PatternMatcher();
+
+    // Initialize semantic search if enabled
+    if (config.semanticSearch?.enabled) {
+      this.embeddingGenerator = new EmbeddingGenerator();
+      this.semanticSearch = new SemanticSearch(this.embeddingGenerator);
+      this.hybridSearch = new HybridPatternSearch(
+        this.patternMatcher,
+        this.semanticSearch,
+        config.semanticSearch.hybridWeights
+      );
+    }
+  }
+
+  async suggestPatterns(context: SuggestionContext) {
+    let patterns = await this.patternStore.getAllPatterns();
+
+    // Use hybrid search if semantic enabled and patterns have embeddings
+    if (this.hybridSearch && context.searchText) {
+      const patternsWithEmbeddings = patterns.filter(p => p.embedding);
+      if (patternsWithEmbeddings.length > 0) {
+        return await this.hybridSearch.search(
+          patternsWithEmbeddings,
+          {
+            service: context.service,
+            apiType: context.apiType,
+            tags: context.tags,
+            searchText: context.searchText,
+          },
+          context.limit || 10
+        );
+      }
+    }
+
+    // Fallback to fuzzy-only search
+    return this.patternMatcher.findSimilar(/* ... */);
+  }
+}
+```
+
+**2. Generate Embeddings on Save:**
+```typescript
+// src/tools/learning/save-pattern.ts or pattern-learning.ts
+
+async savePattern(pattern: APIPattern): Promise<void> {
+  // Generate embedding if semantic search enabled
+  if (this.semanticSearch && this.embeddingGenerator) {
+    const embedding = await this.embeddingGenerator.generate(
+      `${pattern.name}. ${pattern.description}`
+    );
+    (pattern as any).embedding = embedding;
+  }
+
+  await this.patternStore.savePattern(pattern);
+}
+```
+
+**3. Add Search Mode Parameter (Optional):**
+```typescript
+// src/tools/learning/search-patterns.ts
+
+export const SearchLearnedPatternsInputSchema = z.object({
+  query: z.string().optional(),
+  service: z.string().optional(),
+  apiType: z.enum(['rest', 'graphql']).optional(),
+  tags: z.array(z.string()).optional(),
+  limit: z.number().int().positive().max(100).optional(),
+  searchMode: z.enum(['fuzzy', 'semantic', 'hybrid']).optional(),
+});
+```
+
+**Test:**
+```typescript
+describe('Semantic Search Integration', () => {
+  it('should use hybrid search when semantic enabled', async () => {
+    await savePattern({
+      name: 'Get Member Orders',
+      description: 'Retrieve all orders for a specific member',
+      // ...
+    });
+
+    // Search with semantic understanding
+    const results = await searchPatterns({
+      query: 'fetch customer purchases',  // Different words, same meaning
+    });
+
+    expect(results[0].name).toBe('Get Member Orders');
+    expect(results[0].matchType).toBe('hybrid');
+  });
+});
+```
+
+**Benefits:**
+- Semantic search accessible through MCP tools
+- Users can find patterns by meaning, not just keywords
+- Hybrid search provides best of both worlds
+- Backward compatible (falls back to fuzzy if no embeddings)
+
+**Migration:**
+```bash
+# Generate embeddings for existing patterns
+node scripts/migrate-embeddings.js
+```
+
+**Checkpoint File:** `checkpoints/3.6.1-semantic-search-integration.md`
+
+---
+
 #### Task 3.7: Circuit Breaker
 **Estimated Time**: 1 hour
 **Dependencies**: Phase 1
