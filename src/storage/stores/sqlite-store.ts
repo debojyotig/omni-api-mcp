@@ -70,7 +70,8 @@ export class SQLitePatternStore implements PatternStore {
         last_used TEXT NOT NULL,
         success_count INTEGER NOT NULL DEFAULT 0,
         failure_count INTEGER NOT NULL DEFAULT 0,
-        avg_response_time REAL NOT NULL DEFAULT 0
+        avg_response_time REAL NOT NULL DEFAULT 0,
+        embedding BLOB
       )
     `);
 
@@ -100,14 +101,19 @@ export class SQLitePatternStore implements PatternStore {
   /**
    * Save pattern to database
    */
-  async savePattern(pattern: APIPattern): Promise<void> {
+  async savePattern(pattern: APIPattern & { embedding?: Float32Array }): Promise<void> {
     this.ensureInitialized();
+
+    // Serialize embedding if present
+    const embeddingBuffer = pattern.embedding
+      ? Buffer.from(pattern.embedding.buffer)
+      : null;
 
     const stmt = this.db!.prepare(`
       INSERT OR REPLACE INTO patterns (
         id, name, description, service, api_type, pattern_data, tags,
-        created_at, last_used, success_count, failure_count, avg_response_time
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        created_at, last_used, success_count, failure_count, avg_response_time, embedding
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     stmt.run(
@@ -122,8 +128,20 @@ export class SQLitePatternStore implements PatternStore {
       pattern.metadata.lastUsed,
       pattern.metadata.successCount,
       pattern.metadata.failureCount,
-      pattern.metadata.avgResponseTime
+      pattern.metadata.avgResponseTime,
+      embeddingBuffer
     );
+  }
+
+  /**
+   * Update embedding for a pattern
+   */
+  async updateEmbedding(id: string, embedding: Float32Array): Promise<void> {
+    this.ensureInitialized();
+
+    const embeddingBuffer = Buffer.from(embedding.buffer);
+    const stmt = this.db!.prepare('UPDATE patterns SET embedding = ? WHERE id = ?');
+    stmt.run(embeddingBuffer, id);
   }
 
   /**
@@ -354,8 +372,8 @@ export class SQLitePatternStore implements PatternStore {
   /**
    * Convert database row to APIPattern
    */
-  private rowToPattern(row: any): APIPattern {
-    return {
+  private rowToPattern(row: any): APIPattern & { embedding?: Float32Array } {
+    const pattern: APIPattern & { embedding?: Float32Array } = {
       id: row.id,
       name: row.name,
       description: row.description,
@@ -371,6 +389,18 @@ export class SQLitePatternStore implements PatternStore {
         avgResponseTime: row.avg_response_time,
       },
     };
+
+    // Deserialize embedding if present
+    if (row.embedding) {
+      const buffer = row.embedding as Buffer;
+      pattern.embedding = new Float32Array(
+        buffer.buffer,
+        buffer.byteOffset,
+        buffer.length / 4
+      );
+    }
+
+    return pattern;
   }
 
   /**
