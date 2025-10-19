@@ -227,12 +227,16 @@ Key Components:
 - **Language**: TypeScript
 - **Protocol**: MCP (Model Context Protocol)
 - **Runtime**: Node.js 20+
-- **Dependencies**:
+- **Core Dependencies**:
   - `@modelcontextprotocol/sdk` - MCP SDK
   - `axios` - HTTP client
   - `graphql` / `graphql-request` - GraphQL client
   - `zod` - Schema validation
-  - `better-sqlite3` - Pattern storage (optional)
+  - `better-sqlite3` - Pattern storage
+- **Library Integrations** (Using established libraries over custom implementations):
+  - `fuse.js` - Fuzzy pattern matching (65k+ stars, battle-tested)
+  - `cache-manager` - Production-ready caching with multiple backends
+  - `@xenova/transformers` - Semantic search with embeddings (optional)
 
 ## Security
 

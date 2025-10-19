@@ -585,28 +585,285 @@ src/tools/learning/
 
 ---
 
-#### Task 3.4: Cache Manager
+#### Task 3.4: Replace PatternMatcher with Fuse.js
+**Estimated Time**: 2 hours
+**Dependencies**: Task 3.2 (Pattern Learning Engine)
+**Priority**: HIGH - Reduces maintenance burden
+
+**Background:**
+Currently, we have a custom fuzzy matching implementation in PatternMatcher with manual Levenshtein distance calculation and custom scoring (40pts service, 20pts API type, 5pts per tag, 30pts text). This reinvents the wheel when battle-tested libraries exist.
+
+**Deliverables:**
+```typescript
+src/engine/
+├── pattern-matcher.ts        # Refactored to use Fuse.js
+└── pattern-scoring.ts         # Custom scoring logic (optional)
+package.json                   # Add fuse.js dependency
+```
+
+**Actions:**
+1. Install Fuse.js (`npm install fuse.js`)
+2. Refactor PatternMatcher to use Fuse.js for fuzzy search
+3. Configure Fuse.js with weighted keys matching our scoring:
+   - service: 40% weight
+   - apiType: 20% weight
+   - tags: 15% weight (per tag)
+   - name: 15% weight
+   - description: 10% weight
+4. Set appropriate threshold (0.4 recommended)
+5. Update tests to work with Fuse.js scoring
+6. Benchmark performance vs old implementation
+7. Update documentation
+
+**Benefits:**
+- Battle-tested library (65k+ GitHub stars)
+- Better performance on large pattern datasets
+- Configurable and well-maintained
+- Reduces custom code maintenance
+
+**Migration Strategy:**
+- Keep old PatternMatcher temporarily as PatternMatcherLegacy
+- Add feature flag to switch between implementations
+- Remove legacy code after validation
+
+**Test:**
+```typescript
+describe('PatternMatcher with Fuse.js', () => {
+  it('should find similar patterns with weighted scoring', () => {
+    const patterns = [
+      { service: 'orders', apiType: 'rest', name: 'Get order', tags: ['order'] },
+      { service: 'members', apiType: 'graphql', name: 'Get member', tags: ['member'] }
+    ];
+
+    const results = matcher.findSimilar(patterns, {
+      service: 'orders',
+      searchText: 'order'
+    });
+
+    expect(results[0].pattern.service).toBe('orders');
+    expect(results[0].score).toBeGreaterThan(0.6);
+  });
+
+  it('should handle typos and fuzzy matching', () => {
+    const results = matcher.findSimilar(patterns, {
+      searchText: 'ordr'  // typo
+    });
+
+    expect(results.length).toBeGreaterThan(0);
+  });
+});
+```
+
+**Checkpoint File:** `checkpoints/3.4-fuse-js-integration.md`
+
+---
+
+#### Task 3.5: Cache Manager with cache-manager
 **Estimated Time**: 1.5 hours
 **Dependencies**: Phase 2
+**Priority**: MEDIUM - Use established library instead of custom implementation
+
+**Background:**
+Originally planned to build custom caching from scratch. Instead, use the well-maintained cache-manager library (v7.2.3) which provides multiple backend support and production-ready features.
 
 **Deliverables:**
 ```typescript
 src/engine/
 └── cache-manager.ts
+package.json                   # Add cache-manager dependency
 ```
 
 **Actions:**
-1. Create CacheStore interface
-2. Implement memory cache
-3. Schema caching
-4. TTL management
-5. Cache invalidation
+1. Install cache-manager (`npm install cache-manager`)
+2. Create CacheManager wrapper class
+3. Implement memory cache backend (default)
+4. Add schema caching for GraphQL introspection
+5. Add pattern search result caching
+6. Implement TTL management per cache type:
+   - GraphQL schemas: 1 hour
+   - REST discovery results: 30 minutes
+   - Pattern search: 5 minutes
+7. Add cache invalidation hooks
+8. Configure max cache sizes
+9. Add Redis backend support (optional, for future)
 
-**Checkpoint File:** `checkpoints/3.4-cache-manager.md`
+**Benefits:**
+- Multiple backends (memory, Redis, filesystem)
+- Consistent, well-tested API
+- Active maintenance (released 5 days ago)
+- Avoids building custom TTL/eviction logic
+- Easy to switch backends later
+
+**Cache Configuration:**
+```typescript
+interface CacheConfig {
+  default: {
+    store: 'memory',
+    max: 100,        // max items
+    ttl: 300000      // 5 minutes
+  },
+  schemas: {
+    ttl: 3600000     // 1 hour
+  },
+  patterns: {
+    ttl: 300000,     // 5 minutes
+    max: 50
+  }
+}
+```
+
+**Test:**
+```typescript
+describe('CacheManager', () => {
+  it('should cache and retrieve GraphQL schema', async () => {
+    await cacheManager.set('schema:orders', orderSchema, 3600000);
+    const cached = await cacheManager.get('schema:orders');
+    expect(cached).toEqual(orderSchema);
+  });
+
+  it('should expire cache after TTL', async () => {
+    await cacheManager.set('test', 'value', 100); // 100ms TTL
+    await sleep(150);
+    const cached = await cacheManager.get('test');
+    expect(cached).toBeUndefined();
+  });
+
+  it('should invalidate cache on demand', async () => {
+    await cacheManager.set('schema:orders', orderSchema);
+    await cacheManager.invalidate('schema:orders');
+    const cached = await cacheManager.get('schema:orders');
+    expect(cached).toBeUndefined();
+  });
+});
+```
+
+**Checkpoint File:** `checkpoints/3.5-cache-manager.md`
 
 ---
 
-#### Task 3.5: Circuit Breaker
+#### Task 3.6: Semantic Search Enhancement with Embeddings (OPTIONAL)
+**Estimated Time**: 3 hours
+**Dependencies**: Task 3.4 (Fuse.js integration)
+**Priority**: LOW - Enhancement for better pattern matching
+
+**Background:**
+Current pattern matching uses keyword/tag-based fuzzy search. Adding semantic search with embeddings would enable matching patterns based on meaning, not just keywords. For example, "get user info" would match "retrieve member details" even though they share no common keywords.
+
+**Deliverables:**
+```typescript
+src/engine/
+├── semantic-search.ts         # Semantic search engine
+├── embedding-generator.ts     # Generate embeddings
+└── vector-store.ts            # Store and search vectors
+package.json                   # Add @xenova/transformers
+```
+
+**Actions:**
+1. Install @xenova/transformers (`npm install @xenova/transformers`)
+2. Create EmbeddingGenerator class using Xenova/all-MiniLM-L6-v2 model
+3. Generate embeddings for pattern descriptions on save
+4. Store embeddings in SQLite (add embedding column as BLOB)
+5. Implement cosine similarity search
+6. Create hybrid search (combine Fuse.js + semantic similarity)
+7. Add configuration flag to enable/disable semantic search
+8. Generate embeddings for existing patterns (migration)
+
+**Benefits:**
+- Semantic similarity beyond keyword matching
+- Better handles "similar but different wording" scenarios
+- Runs locally (no API calls, no costs)
+- Improves pattern discovery quality
+
+**Use Cases:**
+- User searches: "get user info" → matches "retrieve member details"
+- User searches: "Bitcoin price" → matches "cryptocurrency quotes"
+- Agent discovers patterns semantically related to current task
+
+**Configuration:**
+```typescript
+interface SemanticSearchConfig {
+  enabled: boolean;
+  model: string;                    // 'Xenova/all-MiniLM-L6-v2'
+  hybridWeight: {
+    fuzzy: number;                  // 0.6 (60% Fuse.js)
+    semantic: number;               // 0.4 (40% embeddings)
+  };
+  minSemanticSimilarity: number;    // 0.7 threshold
+}
+```
+
+**Hybrid Search Algorithm:**
+```typescript
+class HybridPatternSearch {
+  async search(query: string, patterns: APIPattern[]): Promise<ScoredPattern[]> {
+    // 1. Fuzzy search with Fuse.js
+    const fuzzyResults = this.fuseSearch(query, patterns);
+
+    // 2. Semantic search with embeddings
+    const queryEmbedding = await this.generateEmbedding(query);
+    const semanticResults = this.vectorSearch(queryEmbedding, patterns);
+
+    // 3. Combine scores with weights
+    const combined = this.combineScores(fuzzyResults, semanticResults);
+
+    return combined.sort((a, b) => b.score - a.score);
+  }
+}
+```
+
+**Test:**
+```typescript
+describe('Semantic Search', () => {
+  it('should match semantically similar patterns', async () => {
+    const patterns = [
+      { description: 'Get user information from members API' },
+      { description: 'Retrieve cryptocurrency prices' }
+    ];
+
+    const results = await semanticSearch.search(
+      'fetch member details',  // Different words, same meaning
+      patterns
+    );
+
+    expect(results[0].pattern.description).toContain('user information');
+    expect(results[0].semanticScore).toBeGreaterThan(0.7);
+  });
+
+  it('should combine fuzzy and semantic scores', async () => {
+    const results = await hybridSearch.search('Bitcoin price', patterns);
+
+    expect(results[0].score).toBe(
+      fuzzyScore * 0.6 + semanticScore * 0.4
+    );
+  });
+});
+```
+
+**Performance Considerations:**
+- Model loading: ~100ms (one-time on startup)
+- Embedding generation: ~10-50ms per text
+- Vector search: O(n) for small datasets (<1000 patterns)
+- Consider adding FAISS or similar for large-scale vector search
+
+**Migration Path:**
+```typescript
+// Generate embeddings for existing patterns
+async function migrateExistingPatterns() {
+  const patterns = await patternStore.getAllPatterns();
+  for (const pattern of patterns) {
+    const embedding = await embeddingGenerator.generate(
+      pattern.description + ' ' + pattern.name
+    );
+    await patternStore.updateEmbedding(pattern.id, embedding);
+  }
+}
+```
+
+**Checkpoint File:** `checkpoints/3.6-semantic-search.md`
+
+---
+
+#### Task 3.7: Circuit Breaker
 **Estimated Time**: 1 hour
 **Dependencies**: Phase 1
 
@@ -622,11 +879,11 @@ src/utils/
 3. Auto-reset logic
 4. Integrate with clients
 
-**Checkpoint File:** `checkpoints/3.5-circuit-breaker.md`
+**Checkpoint File:** `checkpoints/3.7-circuit-breaker.md`
 
 ---
 
-#### Task 3.6: Retry Logic
+#### Task 3.8: Retry Logic
 **Estimated Time**: 45 minutes
 **Dependencies**: Phase 1
 
@@ -642,11 +899,11 @@ src/utils/
 3. Retryable error detection
 4. Integrate with clients
 
-**Checkpoint File:** `checkpoints/3.6-retry-logic.md`
+**Checkpoint File:** `checkpoints/3.8-retry-logic.md`
 
 ---
 
-#### Task 3.7: Rate Limiter
+#### Task 3.9: Rate Limiter
 **Estimated Time**: 45 minutes
 **Dependencies**: Phase 1
 
@@ -662,11 +919,11 @@ src/utils/
 3. Burst capacity
 4. Integration
 
-**Checkpoint File:** `checkpoints/3.7-rate-limiter.md`
+**Checkpoint File:** `checkpoints/3.9-rate-limiter.md`
 
 ---
 
-#### Task 3.8: Response Processor
+#### Task 3.10: Response Processor
 **Estimated Time**: 1 hour
 **Dependencies**: Phase 2
 
@@ -682,13 +939,14 @@ src/engine/
 3. Structured error formatting
 4. PII redaction (optional)
 
-**Checkpoint File:** `checkpoints/3.8-response-processor.md`
+**Checkpoint File:** `checkpoints/3.10-response-processor.md`
 
 ---
 
-#### Task 3.9: Smart Auto-Save with Filtering
+#### Task 3.11: Smart Auto-Save with Filtering (OPTIONAL)
 **Estimated Time**: 2 hours
 **Dependencies**: Task 3.3 (Learning Tools)
+**Priority**: LOW - Enhancement for automatic pattern learning
 
 **Deliverables:**
 ```typescript
@@ -991,20 +1249,25 @@ AUTO_SAVE_MODE=smart  # manual | smart | aggressive
 }
 ```
 
-**Checkpoint File:** `checkpoints/3.9-smart-auto-save.md`
+**Checkpoint File:** `checkpoints/3.11-smart-auto-save.md`
 
 ---
 
 ### Phase 3 Completion Criteria
 
-- [ ] Patterns are saved and searchable
-- [ ] Smart auto-save filters work correctly (optional)
-- [ ] Schema caching works
-- [ ] Circuit breaker prevents cascading failures
-- [ ] Retries work with backoff
-- [ ] Rate limiting prevents overload
-- [ ] Responses consistently formatted
-- [ ] All Phase 3 tests pass
+**Core (Required):**
+- [ ] Pattern matching uses Fuse.js (Task 3.4)
+- [ ] Cache manager implemented with cache-manager library (Task 3.5)
+- [ ] Patterns are saved and searchable (Tasks 3.1-3.3)
+- [ ] Circuit breaker prevents cascading failures (Task 3.7)
+- [ ] Retries work with backoff (Task 3.8)
+- [ ] Rate limiting prevents overload (Task 3.9)
+- [ ] Responses consistently formatted (Task 3.10)
+- [ ] All Phase 3 core tests pass
+
+**Optional Enhancements:**
+- [ ] Semantic search with embeddings (Task 3.6) - OPTIONAL
+- [ ] Smart auto-save filters work correctly (Task 3.11) - OPTIONAL
 
 **Phase 3 Deliverable:**
 Production-grade MCP server with resilience and intelligent learning.
@@ -1225,12 +1488,14 @@ Phase 3 (Advanced)
 ├─ 3.1 Pattern Storage (needs Phase 2)
 ├─ 3.2 Learning Engine (needs 3.1)
 ├─ 3.3 Learning Tools (needs 3.2)
-├─ 3.4 Cache Manager (needs Phase 2)
-├─ 3.5 Circuit Breaker (needs Phase 1)
-├─ 3.6 Retry Logic (needs Phase 1)
-├─ 3.7 Rate Limiter (needs Phase 1)
-├─ 3.8 Response Processor (needs Phase 2)
-└─ 3.9 Smart Auto-Save (needs 3.3) [OPTIONAL]
+├─ 3.4 Replace PatternMatcher with Fuse.js (needs 3.2) [HIGH PRIORITY]
+├─ 3.5 Cache Manager with cache-manager (needs Phase 2)
+├─ 3.6 Semantic Search Enhancement (needs 3.4) [OPTIONAL]
+├─ 3.7 Circuit Breaker (needs Phase 1)
+├─ 3.8 Retry Logic (needs Phase 1)
+├─ 3.9 Rate Limiter (needs Phase 1)
+├─ 3.10 Response Processor (needs Phase 2)
+└─ 3.11 Smart Auto-Save (needs 3.3) [OPTIONAL]
 
 Phase 4 (Hardening)
 ├─ 4.1 Unit Tests (needs Phases 1-3)
@@ -1247,10 +1512,16 @@ Phase 4 (Hardening)
 
 - **Phase 1**: 3-4 hours (2-3 sessions)
 - **Phase 2**: 6-8 hours (3-4 sessions)
-- **Phase 3**: 5-7 hours (2-3 sessions) + 2 hours if Task 3.9 included
+- **Phase 3 Core**: 7-9 hours (3-4 sessions)
+  - Includes Fuse.js refactor (Task 3.4) and cache-manager (Task 3.5)
+  - Tasks 3.1-3.5, 3.7-3.10
+- **Phase 3 Optional**: +5 hours if both optional tasks included
+  - Semantic search (Task 3.6): +3 hours
+  - Smart auto-save (Task 3.11): +2 hours
 - **Phase 4**: 4-5 hours (2-3 sessions)
 
-**Total**: 18-24 hours over 9-13 sessions (20-26 hours with Task 3.9)
+**Total Core**: 20-26 hours over 10-14 sessions
+**Total with Optional**: 25-31 hours over 12-16 sessions
 
 ---
 

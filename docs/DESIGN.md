@@ -939,6 +939,64 @@ interface GraphQLPattern {
 }
 ```
 
+**Pattern Matching Library Decision:**
+
+After code review, we identified that the initial custom fuzzy matching implementation was reinventing the wheel. The PatternMatcher has been refactored to use **Fuse.js**, a battle-tested fuzzy search library with 65k+ GitHub stars.
+
+**Why Fuse.js:**
+- Proven performance on large datasets
+- Configurable weighted search matching our scoring requirements
+- Active maintenance and community support
+- Reduces custom code maintenance burden
+
+**Configuration:**
+```typescript
+// Fuse.js configuration for pattern matching
+const fuseOptions = {
+  keys: [
+    { name: 'service', weight: 0.4 },      // 40% weight (exact match highly important)
+    { name: 'apiType', weight: 0.2 },      // 20% weight
+    { name: 'tags', weight: 0.15 },        // 15% weight (per tag)
+    { name: 'name', weight: 0.15 },        // 15% weight
+    { name: 'description', weight: 0.1 }   // 10% weight
+  ],
+  threshold: 0.4,                          // Similarity threshold (0-1, lower = stricter)
+  includeScore: true,
+  useExtendedSearch: true
+};
+```
+
+**Optional Enhancement: Semantic Search**
+
+For advanced pattern matching beyond keyword similarity, semantic search can be enabled using **@xenova/transformers**:
+
+```typescript
+interface SemanticSearchConfig {
+  enabled: boolean;
+  model: string;                    // 'Xenova/all-MiniLM-L6-v2'
+  hybridWeight: {
+    fuzzy: number;                  // 0.6 (60% Fuse.js)
+    semantic: number;               // 0.4 (40% embeddings)
+  };
+  minSemanticSimilarity: number;    // 0.7 threshold
+}
+
+class HybridPatternSearch {
+  // Combines Fuse.js fuzzy matching with semantic similarity
+  async search(query: string, patterns: APIPattern[]): Promise<ScoredPattern[]> {
+    const fuzzyResults = this.fuseSearch(query, patterns);
+    const semanticResults = await this.semanticSearch(query, patterns);
+    return this.combineScores(fuzzyResults, semanticResults);
+  }
+}
+```
+
+**Benefits of Semantic Search:**
+- Matches "get user info" with "retrieve member details" despite different keywords
+- Better handles synonym and concept-based queries
+- Runs locally using @xenova/transformers (no API calls)
+- Optional feature (can be disabled for simpler deployments)
+
 #### 2.5 Response Processor
 
 **Responsibilities:**
@@ -993,11 +1051,40 @@ interface ProcessedError {
 - TTL management
 - Cache invalidation
 
+**Library Decision: cache-manager**
+
+Instead of building custom caching from scratch, we use the **cache-manager** library (v7.2.3), which provides production-ready caching with multiple backend support.
+
+**Why cache-manager:**
+- Multiple backends (memory, Redis, filesystem) with consistent API
+- Battle-tested in production environments
+- Active maintenance (latest release: 5 days ago)
+- Avoids building custom TTL/eviction logic
+- Easy to switch backends without code changes
+
 **Key Classes:**
 
 ```typescript
+import { caching } from 'cache-manager';
+
 class CacheManager {
-  private cache: CacheStore;
+  private memoryCache: Cache;      // For schemas and patterns
+  private responseCache?: Cache;   // Optional response caching
+
+  async init(): Promise<void> {
+    // Memory cache for schemas (1 hour TTL)
+    this.memoryCache = await caching('memory', {
+      max: 100,
+      ttl: 3600000  // 1 hour
+    });
+
+    // Optional: Redis cache for distributed deployments
+    // this.memoryCache = await caching('redis', {
+    //   host: process.env.REDIS_HOST,
+    //   port: parseInt(process.env.REDIS_PORT || '6379'),
+    //   ttl: 3600000
+    // });
+  }
 
   async get<T>(key: string): Promise<T | null>;
   async set<T>(key: string, value: T, ttl?: number): Promise<void>;
@@ -1011,11 +1098,11 @@ class CacheManager {
 }
 
 interface CacheStore {
-  // Can be implemented with different backends:
-  // - In-memory (default)
-  // - Redis
-  // - File system
-  // - SQLite
+  // Backends supported by cache-manager:
+  // - memory (default, built-in)
+  // - redis (via cache-manager-redis-yet)
+  // - filesystem (via cache-manager-fs-hash)
+  // - ioredis (via cache-manager-ioredis-yet)
 }
 ```
 
