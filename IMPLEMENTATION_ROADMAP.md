@@ -1028,6 +1028,135 @@ node scripts/migrate-embeddings.js
 
 ---
 
+#### Task 3.6.2: Fix Semantic Search Initialization (BUG FIX)
+**Estimated Time**: 15 minutes
+**Dependencies**: Task 3.6.1 (Semantic Search Integration)
+**Priority**: CRITICAL - Semantic search non-functional without this fix
+
+**Background:**
+Task 3.6.1 integrated semantic search into the PatternLearningEngine, but missed calling the `initialize()` method. As a result, semantic search components (EmbeddingGenerator, SemanticSearch, HybridPatternSearch) are never loaded, embeddings are not generated, and the feature is completely non-functional despite being "enabled" in configuration.
+
+**Issue Discovered:**
+User question: "if semanticSearch is enabled why model is not downloaded?"
+
+**Root Cause:**
+```typescript
+// src/index.ts (lines 50-63) - BEFORE FIX
+learningEngine = new PatternLearningEngine(patternStore, {
+  enabled: true,
+  semanticSearch: {
+    enabled: true,  // ← Config says "enabled"
+  },
+});
+console.error('Pattern learning engine initialized (semantic search enabled)');
+// ❌ But initialize() was never called!
+```
+
+The `PatternLearningEngine.initialize()` method contains the dynamic import logic that loads semantic search components. Without calling it, components remain uninitialized.
+
+**Deliverables:**
+```typescript
+src/index.ts                    # Add await learningEngine.initialize()
+test-semantic-init.js           # Verification test script
+checkpoints/3.6.2-semantic-search-initialization-fix.md
+```
+
+**Fix:**
+```typescript
+// src/index.ts (line 63) - AFTER FIX
+learningEngine = new PatternLearningEngine(patternStore, {
+  enabled: true,
+  autoSave: false,
+  minSuccessCount: 1,
+  maxPatterns: 10000,
+  semanticSearch: {
+    enabled: true,
+    hybridWeights: {
+      fuzzy: 0.6,
+      semantic: 0.4,
+    },
+  },
+});
+await learningEngine.initialize();  // ← ADD THIS LINE
+console.error('Pattern learning engine initialized (semantic search enabled)');
+```
+
+**What initialize() Does:**
+From `src/engine/pattern-learning.ts` (lines 87-115):
+```typescript
+async initialize(): Promise<void> {
+  await this.patternStore.initialize();
+
+  // Dynamically import and initialize semantic search components if enabled
+  if (this.config.semanticSearch?.enabled) {
+    try {
+      const { EmbeddingGenerator } = await import('./embedding-generator.js');
+      const { SemanticSearch } = await import('./semantic-search.js');
+      const { HybridPatternSearch } = await import('./hybrid-search.js');
+
+      this.embeddingGenerator = new EmbeddingGenerator();
+      this.semanticSearch = new SemanticSearch(this.embeddingGenerator);
+      this.hybridSearch = new HybridPatternSearch(
+        this.patternMatcher,
+        this.semanticSearch,
+        { weights: this.config.semanticSearch.hybridWeights || { fuzzy: 0.6, semantic: 0.4 } }
+      );
+    } catch (error) {
+      console.error('Failed to initialize semantic search:', error);
+      console.error('Semantic search will be disabled');
+    }
+  }
+}
+```
+
+**Lazy Loading Preserved:**
+The ~23MB model (Xenova/all-MiniLM-L6-v2) still downloads lazily:
+- **Server startup**: +171ms (load semantic search components only)
+- **First embedding generation**: +2-5 seconds (downloads model)
+- **Subsequent embeddings**: <100ms (model cached)
+
+This preserves fast startup while making semantic search functional.
+
+**Testing:**
+```bash
+# Build project
+npm run build
+
+# Run all unit tests
+npm test
+# ✅ Test Suites: 23 passed
+# ✅ Tests: 438 passed, 2 skipped
+
+# Verify semantic search initialization
+node test-semantic-init.js
+# ✅ All 6 test steps pass
+# ✅ Embeddings generated (384 dimensions)
+# ✅ Hybrid search works
+```
+
+**Impact:**
+- **Before Fix**: Semantic search completely non-functional
+  - Components never loaded
+  - Model never downloaded
+  - Embeddings not generated
+  - Hybrid search falls back to fuzzy-only
+
+- **After Fix**: Semantic search fully functional
+  - Components load at startup (+171ms)
+  - Model downloads on first use (lazy)
+  - Embeddings generated automatically (384-dim)
+  - Hybrid search combines fuzzy + semantic matching
+
+**Lessons Learned:**
+1. **Constructor ≠ Initialization**: Creating an instance doesn't mean components are loaded
+2. **Test end-to-end**: Unit tests passed, but feature was broken
+3. **Document initialization requirements**: Make it explicit in code comments
+4. **Follow session resume guide**: Should have created proper task and checkpoint
+
+**Checkpoint File:** `checkpoints/3.6.2-semantic-search-initialization-fix.md`
+
+---
+
 #### Task 3.7: Circuit Breaker
 **Estimated Time**: 1 hour
 **Dependencies**: Phase 1

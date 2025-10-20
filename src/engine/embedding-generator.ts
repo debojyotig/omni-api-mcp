@@ -4,7 +4,14 @@
  * Runs locally, no API calls, privacy-first
  */
 
-import { pipeline, type FeatureExtractionPipeline } from '@xenova/transformers';
+import { pipeline, type FeatureExtractionPipeline, env } from '@xenova/transformers';
+import path from 'path';
+
+// Configure cache directory for model storage
+// Models will be stored in ./cache/models/ instead of node_modules
+// This ensures models persist across npm installs and work in production
+const CACHE_DIR = path.resolve(process.cwd(), 'cache', 'models');
+env.cacheDir = CACHE_DIR;
 
 /**
  * Configuration for embedding generation

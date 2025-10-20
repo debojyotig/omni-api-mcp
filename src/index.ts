@@ -60,6 +60,7 @@ async function initializeServer() {
         },
       },
     });
+    await learningEngine.initialize();
     console.error('Pattern learning engine initialized (semantic search enabled)');
 
     // Initialize tool registry

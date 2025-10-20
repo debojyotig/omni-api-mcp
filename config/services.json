@@ -191,6 +191,33 @@
       "timeout": 10000,
       "retries": 2
     },
+    "github": {
+      "name": "GitHub REST API",
+      "description": "Access GitHub repositories, users, issues, pull requests, and more - public endpoints available without auth",
+      "type": "rest",
+      "enabled": true,
+      "baseUrl": "https://api.github.com",
+      "auth": {
+        "type": "custom",
+        "customProvider": "none"
+      },
+      "tags": ["github", "development", "repositories", "demo"],
+      "timeout": 15000,
+      "retries": 3,
+      "documentation": "https://docs.github.com/en/rest",
+      "notes": [
+        "Public endpoints work without authentication (60 requests/hour rate limit)",
+        "For higher rate limits, add GitHub token to .env: GITHUB_TOKEN=your_token",
+        "Common endpoints:",
+        "  GET /users/{username} - Get user info",
+        "  GET /repos/{owner}/{repo} - Get repository info",
+        "  GET /search/repositories?q={query} - Search repositories",
+        "  GET /users/{username}/repos - Get user repositories",
+        "  GET /repos/{owner}/{repo}/issues - Get repository issues",
+        "  GET /repos/{owner}/{repo}/pulls - Get pull requests",
+        "  GET /orgs/{org} - Get organization info"
+      ]
+    },
     "datadog": {
       "name": "Datadog API",
       "description": "Datadog monitoring and observability platform API - requires API key and Application key",
