@@ -10,6 +10,8 @@ import { ErrorHandler } from '../../engine/error-handler.js';
 import { z } from 'zod';
 import type { APIClientManager } from '../../engine/client-manager.js';
 import type { RESTClient } from '../../engine/rest-client.js';
+import { StreamEventBuilder, StreamEvent } from '../../types/streaming.js';
+import { generateTraceId } from '../../engine/logger.js';
 
 /**
  * Input schema for explore_rest_patterns tool
@@ -53,6 +55,13 @@ export interface ExploreRestPatternsResponse {
   foundPatterns: FoundPattern[];
   testedPatterns: number;
   successfulPatterns: number;
+  events?: StreamEvent[]; // Progressive results/events
+  progress?: {
+    completed: number;
+    total: number;
+    percentComplete: number;
+  };
+  duration?: number; // Execution time in milliseconds
   error?: string;
 }
 
@@ -91,6 +100,8 @@ export class ExploreRestPatternsTool {
     return {
       name: 'explore_rest_patterns',
       description: `Attempts to discover REST API endpoints using common patterns when the exact path is unknown.
+
+**Progressive Results**: This tool provides real-time progress updates as it tests each pattern, including intermediate results as endpoints are discovered.
 
 WHEN TO USE:
 - API endpoint is unknown or undocumented (e.g., "find the products endpoint")
@@ -164,14 +175,24 @@ LIMITATIONS:
    * Execute the tool
    */
   async execute(input: unknown): Promise<ExploreRestPatternsResponse> {
+    const startTime = Date.now();
+    const traceId = generateTraceId();
+    const eventBuilder = new StreamEventBuilder(traceId);
+    const events: StreamEvent[] = [];
+
     // Validate input
     const validation = ExploreRestPatternsInputSchema.safeParse(input);
     if (!validation.success) {
+      events.push(eventBuilder.error(
+        `Invalid input: ${validation.error.errors.map((e) => e.message).join(', ')}`,
+        'VALIDATION_ERROR'
+      ));
       return {
         success: false,
         foundPatterns: [],
         testedPatterns: 0,
         successfulPatterns: 0,
+        events,
         error: `Invalid input: ${validation.error.errors.map((e) => e.message).join(', ')}`,
       };
     }
@@ -180,11 +201,16 @@ LIMITATIONS:
 
     // Check if service exists
     if (!this.clientManager.hasService(service)) {
+      events.push(eventBuilder.error(
+        `Service not found: ${service}`,
+        'SERVICE_NOT_FOUND'
+      ));
       return {
         success: false,
         foundPatterns: [],
         testedPatterns: 0,
         successfulPatterns: 0,
+        events,
         error: `Service not found: ${service}`,
       };
     }
@@ -195,23 +221,55 @@ LIMITATIONS:
     // Build patterns to test
     const patternsToTest = this.buildPatterns(resource, resourceId, customPatterns);
 
+    // Emit started event
+    events.push(eventBuilder.started('explore_rest_patterns', patternsToTest.length));
+
     // Test each pattern
     const foundPatterns: FoundPattern[] = [];
     let testedCount = 0;
 
     for (const pattern of patternsToTest) {
       testedCount++;
+
+      // Emit progress event
+      events.push(eventBuilder.progress(
+        testedCount,
+        patternsToTest.length,
+        `Testing pattern: ${pattern}`
+      ));
+
       const result = await this.testPattern(client, pattern, includeSample);
       if (result) {
         foundPatterns.push(result);
+        // Emit partial result event
+        events.push(eventBuilder.partial(
+          result,
+          `Found endpoint: ${result.fullPath} (${result.statusCode})`
+        ));
       }
     }
+
+    const duration = Date.now() - startTime;
+
+    // Emit completed event
+    events.push(eventBuilder.completed(
+      { foundPatterns, testedPatterns: testedCount, successfulPatterns: foundPatterns.length },
+      duration,
+      `Tested ${testedCount} patterns, found ${foundPatterns.length} endpoints`
+    ));
 
     return {
       success: true,
       foundPatterns,
       testedPatterns: testedCount,
       successfulPatterns: foundPatterns.length,
+      events,
+      progress: {
+        completed: testedCount,
+        total: patternsToTest.length,
+        percentComplete: 100,
+      },
+      duration,
     };
   }
 
