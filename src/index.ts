@@ -9,6 +9,17 @@ import { APIClientManager } from './engine/client-manager.js';
 import { ToolRegistry } from './tools/registry.js';
 import { PatternLearningEngine } from './engine/pattern-learning.js';
 import { SQLitePatternStore } from './storage/stores/sqlite-store.js';
+import { fileURLToPath } from 'url';
+import { dirname, resolve } from 'path';
+
+// Get __dirname equivalent for ESM
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+// Resolve paths relative to the project root (one level up from dist/)
+const PROJECT_ROOT = resolve(__dirname, '..');
+const CONFIG_PATH = resolve(PROJECT_ROOT, 'config', 'services.json');
+const DATA_PATH = resolve(PROJECT_ROOT, 'data', 'patterns.db');
 
 // Initialize server
 const server = new Server(
@@ -35,6 +46,7 @@ async function initializeServer() {
     // Load service configuration
     console.error('Loading service configuration...');
     const { registry } = await loadServiceRegistry({
+      configPath: CONFIG_PATH,
       validateEnvVars: false, // Don't fail if env vars missing (will fail at request time)
     });
 
@@ -45,7 +57,7 @@ async function initializeServer() {
 
     // Initialize pattern learning engine
     console.error('Initializing pattern learning engine...');
-    const patternStore = new SQLitePatternStore('./data/patterns.db');
+    const patternStore = new SQLitePatternStore(DATA_PATH);
     await patternStore.initialize();
     learningEngine = new PatternLearningEngine(patternStore, {
       enabled: true,
