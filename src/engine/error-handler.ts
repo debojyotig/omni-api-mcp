@@ -1,5 +1,5 @@
 /**
- * AI-Friendly Error Handler for Supply Chain API MCP Server
+ * AI-Friendly Error Handler for Omni-API MCP Server
  *
  * Transforms simple errors into rich, actionable errors that enable AI agents to:
  * - Understand what went wrong

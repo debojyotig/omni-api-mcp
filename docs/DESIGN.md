@@ -1,4 +1,4 @@
-# Supply Chain API MCP Server - Design Document
+# Omni-API MCP Server - Design Document
 
 ## Executive Summary
 
@@ -40,7 +40,7 @@ The server uses **meta-tools** that can explore, learn, and interact with any RE
                             │ MCP Protocol
                             │
 ┌───────────────────────────┴─────────────────────────────────┐
-│                  Supply Chain API MCP Server                │
+│                  Omni-API MCP Server                │
 ├─────────────────────────────────────────────────────────────┤
 │  ┌──────────────────────────────────────────────────────┐   │
 │  │              Tool Layer (MCP Tools)                  │   │
@@ -1380,7 +1380,7 @@ cache/
 ### Project Structure
 
 ```
-supply-chain-api-mcp/
+omni-api-mcp/
 ├── src/
 │   ├── index.ts                      # MCP server entry point
 │   ├── config/
@@ -2053,7 +2053,7 @@ MCP client configuration (Claude Desktop, etc.):
   "mcpServers": {
     "supply-chain-api": {
       "command": "node",
-      "args": ["/path/to/supply-chain-api-mcp/dist/index.js"],
+      "args": ["/path/to/omni-api-mcp/dist/index.js"],
       "env": {
         "CONFIG_PATH": "/path/to/config/services.json"
       }
@@ -2195,4 +2195,4 @@ This server implements the **Tools** capability.
 
 **Document Version:** 1.0
 **Last Updated:** 2025-10-17
-**Author:** Supply Chain API MCP Team
+**Author:** Omni-API MCP Team

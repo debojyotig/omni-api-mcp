@@ -48,7 +48,7 @@ export function createLogger(config?: LoggerConfig): PinoLogger {
 
     // Base fields in every log entry
     base: {
-      service: 'supply-chain-mcp',
+      service: 'omni-api-mcp',
       version: process.env.npm_package_version || '1.0.0',
       environment: process.env.NODE_ENV || 'development',
     },

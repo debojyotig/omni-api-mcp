@@ -65,7 +65,7 @@ npm run start  # or npm run dev
 After editing tool descriptions in TypeScript:
 
 ```bash
-cd /Users/debojyoti.ghosh/code/supply-chain-api-mcp
+cd /Users/debojyoti.ghosh/code/omni-api-mcp
 
 # Compile TypeScript to JavaScript
 npm run build
@@ -161,7 +161,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 // Create new client connection
 const transport = new StdioClientTransport({
   command: 'node',
-  args: ['/path/to/supply-chain-api-mcp/dist/index.js'],
+  args: ['/path/to/omni-api-mcp/dist/index.js'],
 });
 
 const client = new Client({
@@ -222,7 +222,7 @@ If using Claude Desktop with MCP:
      "mcpServers": {
        "supply-chain-api": {
          "command": "node",
-         "args": ["/path/to/supply-chain-api-mcp/dist/index.js"]
+         "args": ["/path/to/omni-api-mcp/dist/index.js"]
        }
      }
    }

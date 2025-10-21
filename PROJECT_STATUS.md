@@ -1,4 +1,4 @@
-# Supply Chain API MCP Server - Project Status
+# Omni-API MCP Server - Project Status
 
 **Last Updated:** 2025-10-19 21:30
 **Status:** 🎉 Phase 3 COMPLETE - Semantic Search Integrated!
@@ -46,7 +46,7 @@
 ## 📁 Project Structure
 
 ```
-supply-chain-api-mcp/
+omni-api-mcp/
 ├── docs/                          # ✅ Complete (170KB+, 9 files)
 │   ├── DESIGN.md                  # 54KB - Complete architecture
 │   ├── API.md                     # 19KB - Tool API reference

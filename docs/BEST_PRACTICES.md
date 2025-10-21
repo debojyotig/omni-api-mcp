@@ -1,6 +1,6 @@
 # MCP Server Best Practices
 
-This document outlines best practices for developing, deploying, and maintaining the Supply Chain API MCP Server, based on industry standards and MCP protocol guidelines (2025).
+This document outlines best practices for developing, deploying, and maintaining the Omni-API MCP Server, based on industry standards and MCP protocol guidelines (2025).
 
 ## Table of Contents
 
@@ -48,7 +48,7 @@ export const traceOrderTimelineTool = {
 
 **✅ Good Example**:
 ```
-supply-chain-api-mcp/     # Handles supply chain API interactions
+omni-api-mcp/     # Handles supply chain API interactions
 payment-processor-mcp/    # Handles payment processing
 notification-mcp/         # Handles notifications
 ```

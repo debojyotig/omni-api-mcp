@@ -1,5 +1,5 @@
 /**
- * Error Code Taxonomy for Supply Chain API MCP Server
+ * Error Code Taxonomy for Omni-API MCP Server
  *
  * Comprehensive catalog of all error codes with metadata to enable AI-friendly error handling
  */

@@ -1,6 +1,6 @@
 # Configuration Guide
 
-This guide explains how to configure the Supply Chain API MCP Server for your environment.
+This guide explains how to configure the Omni-API MCP Server for your environment.
 
 ## Table of Contents
 
@@ -366,7 +366,7 @@ Server-level settings for the MCP server.
 ```json
 {
   "server": {
-    "name": "supply-chain-api-mcp",
+    "name": "omni-api-mcp",
     "version": "1.0.0",
     "logLevel": "info",
     "logFormat": "json"

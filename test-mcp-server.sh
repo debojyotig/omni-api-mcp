@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "=== Testing Supply Chain API MCP Server ==="
+echo "=== Testing Omni-API MCP Server ==="
 echo ""
 echo "Starting MCP server..."
 echo ""

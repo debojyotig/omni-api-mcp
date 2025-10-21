@@ -1,4 +1,4 @@
-# Supply Chain API MCP Server
+# Omni-API MCP Server
 
 A self-discovering, adaptive MCP (Model Context Protocol) server for triaging supply chain incidents across undocumented APIs.
 
@@ -61,8 +61,8 @@ Unlike traditional API integration approaches, this server uses **meta-tools** t
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-org/supply-chain-api-mcp.git
-cd supply-chain-api-mcp
+git clone https://github.com/your-org/omni-api-mcp.git
+cd omni-api-mcp
 
 # Install dependencies
 npm install
@@ -126,7 +126,7 @@ Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/
   "mcpServers": {
     "supply-chain-api": {
       "command": "node",
-      "args": ["/path/to/supply-chain-api-mcp/dist/index.js"],
+      "args": ["/path/to/omni-api-mcp/dist/index.js"],
       "env": {
         "CONFIG_PATH": "/path/to/config/services.json"
       }
@@ -203,7 +203,7 @@ See [docs/EXAMPLES.md](docs/EXAMPLES.md) for more detailed scenarios.
 └───────────────────┬─────────────────────────┘
                     │ MCP Protocol
 ┌───────────────────┴─────────────────────────┐
-│       Supply Chain API MCP Server           │
+│       Omni-API MCP Server           │
 ├─────────────────────────────────────────────┤
 │  Tools → Engine → Storage → APIs            │
 └───────────────────┬─────────────────────────┘
@@ -278,7 +278,7 @@ See [LLM Considerations](docs/LLM_CONSIDERATIONS.md) for detailed analysis.
 ### Project Structure
 
 ```
-supply-chain-api-mcp/
+omni-api-mcp/
 ├── src/
 │   ├── tools/          # MCP tool implementations
 │   ├── engine/         # Core engine (clients, auth, discovery)
@@ -342,14 +342,14 @@ See [Best Practices](docs/BEST_PRACTICES.md) for coding standards.
 
 ```bash
 # Build image
-docker build -t supply-chain-api-mcp .
+docker build -t omni-api-mcp .
 
 # Run container
 docker run -d \
-  --name supply-chain-mcp \
+  --name omni-api-mcp \
   -v $(pwd)/config:/app/config \
   -v $(pwd)/.env:/app/.env \
-  supply-chain-api-mcp
+  omni-api-mcp
 ```
 
 ### Docker Compose
@@ -453,8 +453,8 @@ See [Configuration Guide - Troubleshooting](docs/CONFIGURATION.md#troubleshootin
 ## Support
 
 - **Documentation**: [docs/](docs/)
-- **Issues**: [GitHub Issues](https://github.com/your-org/supply-chain-api-mcp/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/your-org/supply-chain-api-mcp/discussions)
+- **Issues**: [GitHub Issues](https://github.com/your-org/omni-api-mcp/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/your-org/omni-api-mcp/discussions)
 
 ## Acknowledgments
 
@@ -468,8 +468,8 @@ Built following MCP best practices and industry standards:
 If you use this MCP server in your work, please cite:
 
 ```
-Supply Chain API MCP Server
-https://github.com/your-org/supply-chain-api-mcp
+Omni-API MCP Server
+https://github.com/your-org/omni-api-mcp
 ```
 
 ---

@@ -1,6 +1,6 @@
-# Supply Chain API MCP Server - Documentation
+# Omni-API MCP Server - Documentation
 
-Welcome to the Supply Chain API MCP Server documentation. This directory contains comprehensive guides for understanding, configuring, and deploying the MCP server.
+Welcome to the Omni-API MCP Server documentation. This directory contains comprehensive guides for understanding, configuring, and deploying the MCP server.
 
 ## Documentation Structure
 
@@ -247,7 +247,7 @@ See: [Best Practices - Tool Design](BEST_PRACTICES.md#tool-design)
 If you find errors or gaps in documentation:
 
 1. Check other docs for related info
-2. Search [GitHub Issues](https://github.com/your-org/supply-chain-api-mcp/issues)
+2. Search [GitHub Issues](https://github.com/your-org/omni-api-mcp/issues)
 3. Open new issue with "docs:" prefix
 
 ### Usage Questions
@@ -257,7 +257,7 @@ For questions about using the MCP server:
 1. Check [Examples](EXAMPLES.md)
 2. Review [API Reference](API.md)
 3. See [Troubleshooting](CONFIGURATION.md#troubleshooting)
-4. Ask in [GitHub Discussions](https://github.com/your-org/supply-chain-api-mcp/discussions)
+4. Ask in [GitHub Discussions](https://github.com/your-org/omni-api-mcp/discussions)
 
 ## Version Information
 

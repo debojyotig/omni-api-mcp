@@ -1,6 +1,6 @@
 # Usage Examples
 
-This document provides practical examples of using the Supply Chain API MCP Server for common incident triaging scenarios.
+This document provides practical examples of using the Omni-API MCP Server for common incident triaging scenarios.
 
 ## Table of Contents
 

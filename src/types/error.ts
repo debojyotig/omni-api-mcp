@@ -1,5 +1,5 @@
 /**
- * AI-Optimized Error Types for Supply Chain API MCP Server
+ * AI-Optimized Error Types for Omni-API MCP Server
  *
  * These error types are designed to enable AI agents to:
  * 1. Understand what went wrong (structured codes)

@@ -1,4 +1,4 @@
-# Testing the Supply Chain API MCP Server with Claude Code
+# Testing the Omni-API MCP Server with Claude Code
 
 This guide shows you how to test the MCP server using **Claude Code** (the VSCode extension) with real public APIs including GraphQL APIs, stock market data, and discovery tools.
 
@@ -31,7 +31,7 @@ Claude Code VSCode extension uses MCP servers configured through the **Claude CL
 **Command:**
 
 ```bash
-claude mcp add supply-chain-api node /Users/debojyoti.ghosh/code/supply-chain-api-mcp/dist/index.js
+claude mcp add supply-chain-api node /Users/debojyoti.ghosh/code/omni-api-mcp/dist/index.js
 ```
 
 **Syntax:**
@@ -61,7 +61,7 @@ You should see your server listed:
 ```
 supply-chain-api
   Command: node
-  Args: /Users/debojyoti.ghosh/code/supply-chain-api-mcp/dist/index.js
+  Args: /Users/debojyoti.ghosh/code/omni-api-mcp/dist/index.js
 ```
 
 ## Step 2: Open VSCode with Claude Code
@@ -1026,7 +1026,7 @@ POLYGON_API_KEY=your_polygon_key
 **Verify server runs standalone:**
 ```bash
 node dist/index.js
-# Should see: "Supply Chain API MCP Server running on stdio"
+# Should see: "Omni-API MCP Server running on stdio"
 # Press Ctrl+C to exit
 ```
 

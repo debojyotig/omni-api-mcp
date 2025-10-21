@@ -1,6 +1,6 @@
 # Implementation Roadmap
 
-This document provides a phased implementation plan for the Supply Chain API MCP Server, designed to allow incremental development across multiple sessions while maintaining context.
+This document provides a phased implementation plan for the Omni-API MCP Server, designed to allow incremental development across multiple sessions while maintaining context.
 
 ## Implementation Philosophy
 
@@ -99,7 +99,7 @@ This file tracks what's been built:
 
 **Deliverables:**
 ```bash
-supply-chain-api-mcp/
+omni-api-mcp/
 ├── package.json
 ├── tsconfig.json
 ├── .env.example

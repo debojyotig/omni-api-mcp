@@ -27,7 +27,7 @@ const DATA_PATH = resolve(PROJECT_ROOT, 'data', 'patterns.db');
 // Initialize server
 const server = new Server(
   {
-    name: 'supply-chain-api-mcp',
+    name: 'omni-api-mcp',
     version: '1.0.0',
   },
   {
@@ -192,7 +192,7 @@ async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
 
-  serverLogger.info('Supply Chain API MCP Server running on stdio');
+  serverLogger.info('Omni-API MCP Server running on stdio');
   serverLogger.info('Ready to accept requests');
 }
 

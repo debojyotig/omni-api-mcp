@@ -256,6 +256,17 @@
         "  GET /api/v1/dashboards - List dashboards",
         "  GET /api/v1/monitors - List monitors"
       ]
+    },
+    "tmdb": {
+      "name": "tmdb",
+      "type": "rest",
+      "enabled": true,
+      "baseUrl": "https://api.themoviedb.org/3",
+      "auth": {
+        "type": "bearer",
+        "tokenEnvVar": "TMDB_ACCESS_TOKEN"
+      },
+      "description": "The Movie Database API"
     }
   }
 }

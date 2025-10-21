@@ -1,4 +1,4 @@
-# LLM Considerations for Supply Chain API MCP Server
+# LLM Considerations for Omni-API MCP Server
 
 ## Executive Summary
 

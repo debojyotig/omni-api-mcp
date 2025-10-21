@@ -1,7 +1,7 @@
 {
-  "name": "supply-chain-api-mcp",
+  "name": "omni-api-mcp",
   "version": "1.0.0",
-  "description": "A self-discovering, adaptive MCP (Model Context Protocol) server for triaging supply chain incidents across undocumented APIs.",
+  "description": "A universal Model Context Protocol (MCP) server that connects AI agents to any REST or GraphQL API with intelligent pattern learning, response interpretation, and multi-API correlation.",
   "type": "module",
   "main": "index.js",
   "directories": {

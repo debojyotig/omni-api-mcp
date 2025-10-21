@@ -1,6 +1,6 @@
 # Session Resume Guide
 
-This document helps you (or a new Claude instance) quickly resume implementation of the Supply Chain API MCP Server in a new session.
+This document helps you (or a new Claude instance) quickly resume implementation of the Omni-API MCP Server in a new session.
 
 ## Quick Start (30 seconds)
 
@@ -119,7 +119,7 @@ SESSION_RESUME_GUIDE.md        # This file
 
    const server = new Server(
      {
-       name: 'supply-chain-api-mcp',
+       name: 'omni-api-mcp',
        version: '1.0.0',
      },
      {
@@ -132,7 +132,7 @@ SESSION_RESUME_GUIDE.md        # This file
    async function main() {
      const transport = new StdioServerTransport();
      await server.connect(transport);
-     console.error('Supply Chain API MCP Server running on stdio');
+     console.error('Omni-API MCP Server running on stdio');
    }
 
    main().catch((error) => {

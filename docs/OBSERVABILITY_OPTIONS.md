@@ -55,7 +55,7 @@ export const logger = pino({
 
   // Base fields in every log
   base: {
-    service: 'supply-chain-mcp',
+    service: 'omni-api-mcp',
     version: process.env.npm_package_version || '1.0.0',
     environment: process.env.NODE_ENV || 'development'
   },
@@ -139,7 +139,7 @@ async execute(input: CallRestApiInput) {
 {
   "level": 30,
   "time": 1698765432000,
-  "service": "supply-chain-mcp",
+  "service": "omni-api-mcp",
   "version": "1.0.0",
   "module": "tools",
   "tool": "call_rest_api",
@@ -359,7 +359,7 @@ import { SemanticResourceAttributes } from '@opentelemetry/semantic-conventions'
 export function initTracing() {
   const sdk = new NodeSDK({
     resource: new Resource({
-      [SemanticResourceAttributes.SERVICE_NAME]: 'supply-chain-mcp',
+      [SemanticResourceAttributes.SERVICE_NAME]: 'omni-api-mcp',
       [SemanticResourceAttributes.SERVICE_VERSION]: '1.0.0',
     }),
 
@@ -414,7 +414,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 ```typescript
 import { trace, context, SpanStatusCode } from '@opentelemetry/api';
 
-const tracer = trace.getTracer('supply-chain-mcp-tools');
+const tracer = trace.getTracer('omni-api-mcp-tools');
 
 async execute(input: CallRestApiInput) {
   // Create a span for this tool execution
@@ -489,7 +489,7 @@ docker run -d -p 16686:16686 -p 4318:4318 jaegertracing/all-in-one
 import { DatadogSpanExporter } from '@opentelemetry/exporter-datadog';
 
 traceExporter: new DatadogSpanExporter({
-  serviceName: 'supply-chain-mcp',
+  serviceName: 'omni-api-mcp',
   agentUrl: 'http://localhost:8126',
 })
 ```

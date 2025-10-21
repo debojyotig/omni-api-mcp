@@ -3,13 +3,13 @@
 **Document Version**: 1.0
 **Created**: 2025-10-21
 **For**: AI Agent Data Resolution & Interpretation
-**Target**: Vercel AI SDK + Supply Chain API MCP Server
+**Target**: Vercel AI SDK + Omni-API MCP Server
 
 ---
 
 ## Executive Summary
 
-This document proposes enhancements to the Supply Chain API MCP Server to optimize integration with Vercel AI SDK for building AI agents that perform data resolution and interpretation across multiple APIs. The proposals follow AI best practices and leverage established libraries.
+This document proposes enhancements to the Omni-API MCP Server to optimize integration with Vercel AI SDK for building AI agents that perform data resolution and interpretation across multiple APIs. The proposals follow AI best practices and leverage established libraries.
 
 ### Current State
 - ✅ 8 MCP tools (API calls, discovery, learning)

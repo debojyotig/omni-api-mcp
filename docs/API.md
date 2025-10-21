@@ -1,6 +1,6 @@
 # API Reference
 
-This document provides a comprehensive reference for all tools provided by the Supply Chain API MCP Server.
+This document provides a comprehensive reference for all tools provided by the Omni-API MCP Server.
 
 ## Table of Contents
 

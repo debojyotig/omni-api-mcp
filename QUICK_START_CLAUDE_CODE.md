@@ -9,18 +9,18 @@ Claude Code VSCode extension uses MCP servers configured through the Claude CLI 
 **Add your MCP server using the Claude CLI:**
 
 ```bash
-claude mcp add supply-chain-api node /Users/debojyoti.ghosh/code/supply-chain-api-mcp/dist/index.js
+claude mcp add supply-chain-api node /Users/debojyoti.ghosh/code/omni-api-mcp/dist/index.js
 ```
 
 **Explanation:**
 - `supply-chain-api` = server name
 - `node` = command to run
-- `/Users/debojyoti.ghosh/code/supply-chain-api-mcp/dist/index.js` = argument (the script path)
+- `/Users/debojyoti.ghosh/code/omni-api-mcp/dist/index.js` = argument (the script path)
 
 **Optional: Add with specific scope (user-wide):**
 
 ```bash
-claude mcp add supply-chain-api node /Users/debojyoti.ghosh/code/supply-chain-api-mcp/dist/index.js --scope user
+claude mcp add supply-chain-api node /Users/debojyoti.ghosh/code/omni-api-mcp/dist/index.js --scope user
 ```
 
 **Verify it was added:**

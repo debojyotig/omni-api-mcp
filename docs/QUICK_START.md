@@ -1,6 +1,6 @@
 # Quick Start Guide
 
-Get up and running with the Supply Chain API MCP Server in 10 minutes.
+Get up and running with the Omni-API MCP Server in 10 minutes.
 
 ## Prerequisites
 
@@ -14,8 +14,8 @@ Get up and running with the Supply Chain API MCP Server in 10 minutes.
 ### 1. Clone and Install
 
 ```bash
-git clone https://github.com/your-org/supply-chain-api-mcp.git
-cd supply-chain-api-mcp
+git clone https://github.com/your-org/omni-api-mcp.git
+cd omni-api-mcp
 npm install
 ```
 
@@ -88,7 +88,7 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
   "mcpServers": {
     "supply-chain": {
       "command": "node",
-      "args": ["/absolute/path/to/supply-chain-api-mcp/dist/index.js"]
+      "args": ["/absolute/path/to/omni-api-mcp/dist/index.js"]
     }
   }
 }
@@ -182,7 +182,7 @@ Check that all variables referenced in config are in `.env` file.
 
 - Check [Troubleshooting](CONFIGURATION.md#troubleshooting)
 - Review [Examples](EXAMPLES.md)
-- Open [GitHub Issue](https://github.com/your-org/supply-chain-api-mcp/issues)
+- Open [GitHub Issue](https://github.com/your-org/omni-api-mcp/issues)
 
 ---
 
