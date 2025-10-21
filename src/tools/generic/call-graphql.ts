@@ -51,9 +51,42 @@ export class CallGraphQLTool {
   static getDefinition() {
     return {
       name: 'call_graphql',
-      description:
-        'Executes a GraphQL query or mutation against a registered service with automatic authentication. ' +
-        'Supports variables and operation names for complex queries.',
+      description: `Executes a GraphQL query or mutation against a registered service with automatic authentication.
+
+WHEN TO USE:
+- User asks for data from a GraphQL API (e.g., "get country information", "list SpaceX launches")
+- After using introspect_graphql_schema to discover available fields
+- When you need to fetch related data in a single request (GraphQL strength)
+- For mutations that create/update data via GraphQL
+
+WHAT IT RETURNS:
+- success (boolean): Whether the GraphQL query executed successfully
+- data (any): The GraphQL response data matching your query structure
+- errors (array): GraphQL errors if query failed (field errors, validation errors, etc.)
+- aiError (if failed): AI-friendly error with recovery suggestions
+- requestDetails: Operation name and duration in ms
+
+HOW TO INTERPRET RESULTS:
+- success=true: Use data field directly (structure matches your query)
+- errors array present: Check error messages for field/validation issues
+- Use introspect_graphql_schema if you get "field doesn't exist" errors
+- Check aiError.recovery for alternative tools or next steps
+- GraphQL returns partial data even with errors (check both data and errors)
+
+EXAMPLE USAGE:
+{
+  "service": "countries",
+  "query": "query GetCountry($code: ID!) { country(code: $code) { name capital currency } }",
+  "variables": { "code": "US" },
+  "operationName": "GetCountry"
+}
+
+LIMITATIONS:
+- Only works with GraphQL services configured in services.json
+- Requires valid GraphQL syntax (use introspect_graphql_schema to see schema)
+- Cannot execute subscriptions (queries and mutations only)
+- Variables must match query parameter types exactly
+- Authentication is automatic but requires valid credentials`,
       inputSchema: {
         type: 'object',
         properties: {

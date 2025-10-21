@@ -52,9 +52,44 @@ export class CallRestApiTool {
   static getDefinition() {
     return {
       name: 'call_rest_api',
-      description:
-        'Makes a REST API call to any registered service with automatic authentication. ' +
-        'Supports path parameters, query parameters, request body, and custom headers.',
+      description: `Makes a REST API call to any registered service with automatic authentication.
+
+WHEN TO USE:
+- User asks for specific data from a known service (e.g., "get Bitcoin price from CoinGecko")
+- You need to fetch, create, update, or delete resources via REST API
+- After discovering an endpoint with explore_rest_patterns
+- When you know the exact API endpoint path and service name
+
+WHAT IT RETURNS:
+- success (boolean): Whether the API call succeeded
+- statusCode (number): HTTP status code (200 = success, 404 = not found, 401 = auth failed, etc.)
+- data (any): The API response body (JSON, text, or other format)
+- headers (object): Response headers from the API
+- requestDetails: Information about the request (URL, method, duration in ms)
+- error (if failed): AI-friendly error with recovery suggestions and alternative tools
+
+HOW TO INTERPRET RESULTS:
+- statusCode 200-299: Success - use the data field for your answer
+- statusCode 404: Resource not found - suggest alternatives or check if ID/path is correct
+- statusCode 401/403: Authentication/permission issue - verify service credentials
+- statusCode 429: Rate limited - wait before retrying, or reduce request frequency
+- statusCode 500-599: Server error - try again later or use alternative service
+- Check error.recovery.suggestions for AI-actionable next steps
+
+EXAMPLE USAGE:
+{
+  "service": "coingecko",
+  "method": "GET",
+  "path": "/api/v3/simple/price",
+  "queryParams": { "ids": "bitcoin", "vs_currencies": "usd" }
+}
+
+LIMITATIONS:
+- Only works with services configured in services.json (use get_service_stats to list)
+- Cannot call arbitrary URLs (security restriction)
+- Respects service rate limits and timeouts
+- Path parameters must be substituted using pathParams field
+- Authentication is automatic but requires valid credentials in environment`,
       inputSchema: {
         type: 'object',
         properties: {

@@ -95,9 +95,44 @@ export class IntrospectGraphQLTool {
   static getDefinition() {
     return {
       name: 'introspect_graphql_schema',
-      description:
-        'Discovers the complete schema of a GraphQL API including types, queries, mutations, and fields. ' +
-        'Use this to understand what data is available before making queries. Essential for exploring undocumented GraphQL APIs.',
+      description: `Discovers the complete GraphQL schema of a service including types, queries, mutations, and fields.
+
+WHEN TO USE:
+- BEFORE making GraphQL queries to unknown APIs (discover available fields first)
+- User asks "what data is available" from a GraphQL service
+- You get GraphQL errors about unknown fields (re-introspect to see current schema)
+- To explore a new GraphQL API without documentation
+- When building complex queries (see all available fields and relationships)
+
+WHAT IT RETURNS:
+- success (boolean): Whether introspection succeeded
+- schema (object): Simplified GraphQL schema with:
+  - queryType: Available queries (read operations)
+  - mutationType: Available mutations (write operations)
+  - subscriptionType: Available subscriptions (if supported)
+  - types: All custom types with fields, args, descriptions
+- errors (if failed): GraphQL introspection errors
+- aiError (if failed): AI-friendly error with recovery suggestions
+
+HOW TO INTERPRET RESULTS:
+- schema.queryType.fields: List all available read operations
+- schema.mutationType.fields: List all available write operations
+- Each field shows: name, type, args (parameters), description
+- Use field types to construct correct GraphQL queries
+- Field args show required vs optional parameters
+
+EXAMPLE USAGE:
+{
+  "service": "countries",
+  "typeName": "Country",
+  "includeDeprecated": false
+}
+
+LIMITATIONS:
+- Only works with GraphQL services that allow introspection (some disable it for security)
+- Large schemas may take 5-10 seconds to introspect
+- Only shows schema structure, not actual data
+- Use call_graphql to fetch actual data after discovering schema`,
       inputSchema: {
         type: 'object',
         properties: {

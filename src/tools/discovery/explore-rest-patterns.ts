@@ -90,8 +90,44 @@ export class ExploreRestPatternsTool {
   static getDefinition() {
     return {
       name: 'explore_rest_patterns',
-      description:
-        'Attempts to discover REST API endpoints using common patterns. Useful when you need to find an endpoint but don\'t know the exact path. Tests multiple URL patterns and returns successful ones with response structure information.',
+      description: `Attempts to discover REST API endpoints using common patterns when the exact path is unknown.
+
+WHEN TO USE:
+- API endpoint is unknown or undocumented (e.g., "find the products endpoint")
+- User asks to discover available APIs without documentation
+- Before calling call_rest_api when you don't know the exact path
+- To find REST endpoints by resource name (e.g., "orders", "users", "posts")
+
+WHAT IT RETURNS:
+- success (boolean): Whether pattern discovery found any working endpoints
+- patterns (array): Successfully discovered endpoints with:
+  - pattern: The URL pattern that worked (e.g., "/api/v1/posts")
+  - statusCode: HTTP response code (200, 404, etc.)
+  - method: HTTP method used (GET, POST, etc.)
+  - responseType: Response format (JSON, XML, text)
+  - sampleFields: Key field names found in response
+- totalAttempted/successful: Discovery statistics (e.g., "tried 12, found 3")
+
+HOW TO INTERPRET RESULTS:
+- patterns array: Each entry is a working endpoint you can use with call_rest_api
+- statusCode 200: Endpoint works and returns data - use this pattern
+- Check sampleFields to understand what data the endpoint returns
+- Use analyze_rest_response for deeper analysis of successful endpoints
+- Multiple patterns may work - choose the most specific one
+
+EXAMPLE USAGE:
+{
+  "service": "jsonplaceholder",
+  "resource": "posts",
+  "resourceId": "1"
+}
+
+LIMITATIONS:
+- Only tries common REST patterns (12 default patterns: /resource, /api/resource, etc.)
+- May take 10-30 seconds for full discovery (tests multiple patterns)
+- Some APIs block discovery attempts (return 403 Forbidden or 429 Rate Limited)
+- Does not guarantee endpoints are officially supported or documented
+- Custom patterns may not be discovered`,
       inputSchema: {
         type: 'object',
         properties: {
