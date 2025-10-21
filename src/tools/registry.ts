@@ -10,6 +10,8 @@ import { GetSystemHealthTool } from './diagnostic/get-system-health.js';
 import type { APIClientManager } from '../engine/client-manager.js';
 import type { PatternLearningEngine } from '../engine/pattern-learning.js';
 import type { HealthChecker } from '../engine/health-checker.js';
+import { toolLogger } from '../engine/logger.js';
+import { logToolExecution } from '../middleware/logging-interceptor.js';
 
 /**
  * Tool handler function type
@@ -131,7 +133,8 @@ export class ToolRegistry {
       throw new Error(`Tool not found: ${name}`);
     }
 
-    return handler(input);
+    // Wrap tool execution with logging
+    return logToolExecution(toolLogger, name, handler, input);
   }
 
   /**

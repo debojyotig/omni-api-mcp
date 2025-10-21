@@ -9,6 +9,7 @@ import type {
   ErrorInterceptor,
   RequestContext,
 } from '../types/client.js';
+import { apiLogger } from './logger.js';
 
 /**
  * GraphQL-specific request options
@@ -61,9 +62,27 @@ export class GraphQLClient {
     let lastError: Error | undefined;
     const maxRetries = options.retries ?? this.config.retries;
 
+    // Log GraphQL query start
+    apiLogger.debug({
+      type: 'graphql',
+      operation: options.operationName || 'query',
+      baseUrl: this.config.baseUrl,
+    }, 'GraphQL query started');
+
     for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
       try {
         const response = await this.executeQuery<T>(options, attempt, startTime);
+
+        // Log successful query
+        apiLogger.info({
+          type: 'graphql',
+          operation: options.operationName || 'query',
+          baseUrl: this.config.baseUrl,
+          status: response.status,
+          duration: response.metadata.duration,
+          success: true,
+        }, 'GraphQL query completed');
+
         return response;
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
@@ -72,9 +91,30 @@ export class GraphQLClient {
         const shouldRetry = this.shouldRetry(error, attempt, maxRetries + 1);
 
         if (!shouldRetry) {
+          // Log failed query
+          apiLogger.error({
+            type: 'graphql',
+            operation: options.operationName || 'query',
+            baseUrl: this.config.baseUrl,
+            duration: Date.now() - startTime,
+            error: {
+              message: lastError.message,
+              code: (lastError as any)?.code,
+            },
+            success: false,
+          }, 'GraphQL query failed');
+
           // Return error response
           return this.createErrorResponse<T>(lastError, attempt, startTime);
         }
+
+        // Log retry attempt
+        apiLogger.debug({
+          type: 'graphql',
+          operation: options.operationName || 'query',
+          attempt,
+          maxRetries,
+        }, 'Retrying GraphQL query');
 
         // Wait before retrying (exponential backoff)
         if (attempt <= maxRetries) {

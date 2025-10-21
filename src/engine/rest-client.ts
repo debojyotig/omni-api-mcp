@@ -10,6 +10,7 @@ import type {
   ErrorInterceptor,
   ResponseContext,
 } from '../types/client.js';
+import { apiLogger } from './logger.js';
 
 /**
  * Default retry configuration
@@ -57,9 +58,27 @@ export class RESTClient {
     let lastError: Error | undefined;
     const maxRetries = options.retries ?? this.config.retries;
 
+    // Log API call start
+    apiLogger.debug({
+      method: options.method,
+      path: options.path,
+      baseUrl: this.config.baseUrl,
+    }, 'API request started');
+
     for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
       try {
         const response = await this.executeRequest<T>(options, attempt, startTime);
+
+        // Log successful API call
+        apiLogger.info({
+          method: options.method,
+          path: options.path,
+          baseUrl: this.config.baseUrl,
+          status: response.status,
+          duration: response.metadata.duration,
+          success: true,
+        }, 'API request completed');
+
         return response;
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
@@ -68,9 +87,30 @@ export class RESTClient {
         const shouldRetry = this.shouldRetry(error, attempt, maxRetries + 1);
 
         if (!shouldRetry) {
+          // Log failed API call
+          apiLogger.error({
+            method: options.method,
+            path: options.path,
+            baseUrl: this.config.baseUrl,
+            duration: Date.now() - startTime,
+            error: {
+              message: lastError.message,
+              code: (lastError as any)?.code,
+            },
+            success: false,
+          }, 'API request failed');
+
           // Return error response
           return this.createErrorResponse<T>(lastError, attempt, startTime);
         }
+
+        // Log retry attempt
+        apiLogger.debug({
+          method: options.method,
+          path: options.path,
+          attempt,
+          maxRetries,
+        }, 'Retrying API request');
 
         // Wait before retrying (exponential backoff)
         if (attempt <= maxRetries) {

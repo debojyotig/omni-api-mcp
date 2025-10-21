@@ -11,6 +11,7 @@ import { PatternLearningEngine } from './engine/pattern-learning.js';
 import { SQLitePatternStore } from './storage/stores/sqlite-store.js';
 import { CacheManager } from './engine/cache-manager.js';
 import { HealthChecker } from './engine/health-checker.js';
+import { serverLogger } from './engine/logger.js';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 
@@ -47,24 +48,26 @@ let healthChecker: HealthChecker;
 async function initializeServer() {
   try {
     // Load service configuration
-    console.error('Loading service configuration...');
+    serverLogger.info('Loading service configuration...');
     const { registry } = await loadServiceRegistry({
       configPath: CONFIG_PATH,
       validateEnvVars: false, // Don't fail if env vars missing (will fail at request time)
     });
 
-    console.error(`Loaded ${registry.services ? Object.keys(registry.services).length : 0} services`);
+    const serviceCount = registry.services ? Object.keys(registry.services).length : 0;
+    serverLogger.info({ serviceCount }, `Loaded ${serviceCount} services`);
 
     // Initialize client manager
     const clientManager = new APIClientManager(registry);
+    serverLogger.debug('API client manager initialized');
 
     // Initialize cache manager
-    console.error('Initializing cache manager...');
+    serverLogger.info('Initializing cache manager...');
     const cacheManager = CacheManager.create();
-    console.error('Cache manager initialized');
+    serverLogger.info('Cache manager initialized');
 
     // Initialize pattern learning engine
-    console.error('Initializing pattern learning engine...');
+    serverLogger.info('Initializing pattern learning engine...');
     const patternStore = new SQLitePatternStore(DATA_PATH);
     await patternStore.initialize();
     learningEngine = new PatternLearningEngine(patternStore, {
@@ -81,10 +84,10 @@ async function initializeServer() {
       },
     });
     await learningEngine.initialize();
-    console.error('Pattern learning engine initialized (semantic search enabled)');
+    serverLogger.info('Pattern learning engine initialized (semantic search enabled)');
 
     // Initialize health checker
-    console.error('Initializing health checker...');
+    serverLogger.info('Initializing health checker...');
     healthChecker = new HealthChecker(
       clientManager,
       cacheManager,
@@ -94,14 +97,18 @@ async function initializeServer() {
         includeServiceCheck: true,
       }
     );
-    console.error('Health checker initialized');
+    serverLogger.info('Health checker initialized');
 
     // Initialize tool registry
     toolRegistry = new ToolRegistry(clientManager, learningEngine, healthChecker);
 
-    console.error(`Registered ${toolRegistry.getToolNames().length} tools: ${toolRegistry.getToolNames().join(', ')}`);
+    const toolNames = toolRegistry.getToolNames();
+    serverLogger.info(
+      { toolCount: toolNames.length, tools: toolNames },
+      `Registered ${toolNames.length} tools`
+    );
   } catch (error) {
-    console.error('Failed to initialize server:', error);
+    serverLogger.error({ error }, 'Failed to initialize server');
     throw error;
   }
 }
@@ -110,11 +117,12 @@ async function initializeServer() {
  * Cleanup on shutdown
  */
 async function cleanup() {
-  console.error('Shutting down server...');
+  serverLogger.info('Shutting down server...');
   if (learningEngine) {
     await learningEngine.close();
-    console.error('Pattern learning engine closed');
+    serverLogger.info('Pattern learning engine closed');
   }
+  serverLogger.info('Server shutdown complete');
 }
 
 /**
@@ -137,7 +145,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: args } = request.params;
 
-  console.error(`Executing tool: ${name}`);
+  serverLogger.debug({ tool: name }, `Executing tool: ${name}`);
 
   try {
     const result = await toolRegistry.executeTool(name, args);
@@ -150,7 +158,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       ],
     };
   } catch (error) {
-    console.error(`Tool execution error:`, error);
+    serverLogger.error({ tool: name, error }, 'Tool execution error');
     return {
       content: [
         {
@@ -184,8 +192,8 @@ async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
 
-  console.error('Supply Chain API MCP Server running on stdio');
-  console.error('Ready to accept requests');
+  serverLogger.info('Supply Chain API MCP Server running on stdio');
+  serverLogger.info('Ready to accept requests');
 }
 
 // Handle shutdown signals
@@ -201,6 +209,6 @@ process.on('SIGTERM', async () => {
 
 // Start server
 main().catch((error) => {
-  console.error('Server error:', error);
+  serverLogger.fatal({ error }, 'Server startup failed');
   process.exit(1);
 });
