@@ -5,11 +5,8 @@
  * extract meaning, identify anomalies, and determine follow-up actions.
  */
 
-import AjvModule from 'ajv';
+import Ajv from 'ajv';
 import type { ValidateFunction } from 'ajv';
-
-// ajv v8 default export compatibility
-const Ajv = AjvModule.default || AjvModule;
 
 /**
  * Data quality levels

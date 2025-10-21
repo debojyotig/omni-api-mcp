@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { PatternLearningEngine } from '../../engine/pattern-learning.js';
 import type { APIPattern } from '../../types/pattern.js';
+import type { APIClientManager } from '../../engine/client-manager.js';
 
 /**
  * Input schema for get_service_stats tool
@@ -12,11 +13,25 @@ export const GetServiceStatsInputSchema = z.object({
 export type GetServiceStatsInput = z.infer<typeof GetServiceStatsInputSchema>;
 
 /**
+ * Service information for response
+ */
+export interface ServiceInfo {
+  name: string;
+  type: 'rest' | 'graphql';
+  enabled: boolean;
+  baseUrl: string;
+  authType?: string;
+  description?: string;
+}
+
+/**
  * Response format for get_service_stats tool
  */
 export interface GetServiceStatsResponse {
   success: boolean;
   service?: string;
+  totalServices?: number;
+  services?: ServiceInfo[];
   stats: {
     totalPatterns: number;
     byService: Record<string, number>;
@@ -46,7 +61,10 @@ export interface GetServiceStatsResponse {
  * Gets statistics and health information for patterns
  */
 export class GetServiceStatsTool {
-  constructor(private learningEngine: PatternLearningEngine) {}
+  constructor(
+    private learningEngine: PatternLearningEngine,
+    private clientManager: APIClientManager
+  ) {}
 
   /**
    * Get tool definition for MCP
@@ -116,9 +134,36 @@ LIMITATIONS:
       // Get statistics
       const stats = await this.learningEngine.getStatistics();
 
+      // Get service configuration information
+      const serviceIds = this.clientManager.listServices();
+      const allServiceIds = this.clientManager.listAllServices();
+
+      const services: ServiceInfo[] = allServiceIds.map((serviceId) => {
+        const config = this.clientManager.getServiceConfig(serviceId);
+        if (!config) {
+          return {
+            name: serviceId,
+            type: 'rest' as const,
+            enabled: false,
+            baseUrl: '',
+          };
+        }
+
+        return {
+          name: serviceId,
+          type: config.type,
+          enabled: config.enabled,
+          baseUrl: config.baseUrl || '',
+          authType: config.auth?.type,
+          description: config.description,
+        };
+      });
+
       // Prepare response
       const response: GetServiceStatsResponse = {
         success: true,
+        totalServices: services.filter((s) => s.enabled).length,
+        services,
         stats,
       };
 
@@ -178,6 +223,8 @@ LIMITATIONS:
       if (error instanceof z.ZodError) {
         return {
           success: false,
+          totalServices: 0,
+          services: [],
           stats: {
             totalPatterns: 0,
             byService: {},
@@ -195,6 +242,8 @@ LIMITATIONS:
 
       return {
         success: false,
+        totalServices: 0,
+        services: [],
         stats: {
           totalPatterns: 0,
           byService: {},

@@ -100,7 +100,7 @@ export class ToolRegistry {
       );
 
       // Register get_service_stats tool
-      const getServiceStatsTool = new GetServiceStatsTool(this.learningEngine);
+      const getServiceStatsTool = new GetServiceStatsTool(this.learningEngine, this.clientManager);
       this.registerTool(
         GetServiceStatsTool.getDefinition(),
         (input) => getServiceStatsTool.execute(input)

@@ -225,6 +225,13 @@ export class APIClientManager {
   }
 
   /**
+   * Get all service IDs including disabled ones
+   */
+  listAllServices(): string[] {
+    return Object.keys(this.registry.services);
+  }
+
+  /**
    * Get service configuration
    */
   getServiceConfig(serviceId: string): ServiceConfig | undefined {
