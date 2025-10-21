@@ -32,6 +32,11 @@ This document provides a phased implementation plan for the Supply Chain API MCP
 **Duration**: 2-3 sessions
 **Deliverable**: Deployable, monitored system
 
+### Phase 5: Vercel AI SDK Integration
+**Goal**: Optimize MCP server for AI agent use cases
+**Duration**: 3-4 sessions
+**Deliverable**: AI-agent ready server with enhanced UX
+
 ---
 
 ## Session-Based Progress Tracking
@@ -1836,5 +1841,625 @@ Phase 4 (Hardening)
 
 ---
 
-**Document Version**: 1.0
-**Last Updated**: 2025-10-17
+---
+
+## Phase 5: Vercel AI SDK Integration
+
+### Goals
+- Optimize for AI agent workflows
+- Enhanced error handling for self-recovery
+- Streaming support for better UX
+- Observability for debugging AI behavior
+- Result interpretation helpers
+- Context management across tool calls
+
+### Background
+
+This phase focuses on making the MCP server optimized for **Vercel AI SDK** and **AI agent use cases**, where an AI agent makes multiple tool calls to resolve data issues and provide interpretations. The enhancements prioritize:
+- **AI self-recovery** from errors
+- **Progressive UX** through streaming
+- **Debugging AI behavior** through observability
+- **Reducing hallucination** through interpretation helpers
+
+**Reference**: See `docs/VERCEL_AI_SDK_INTEGRATION.md` for detailed specifications.
+
+### Tasks
+
+#### Task 5.1: AI-Optimized Error Handling (CRITICAL)
+**Estimated Time**: 3-4 hours
+**Dependencies**: Phase 1-3 complete
+**Priority**: HIGHEST - Fixes generic errors that block AI agents
+
+**Background:**
+Current errors don't provide enough context for AI agents to self-recover. Generic error messages like "An error occurred" prevent AI from suggesting alternatives or retrying intelligently.
+
+**Deliverables:**
+```typescript
+src/
+├── types/
+│   └── error.ts              # AI-friendly error types
+├── engine/
+│   ├── error-handler.ts      # Error enhancement logic
+│   └── error-codes.ts        # Error code taxonomy
+└── tools/
+    └── (update all tools)    # Use enhanced errors
+```
+
+**Actions:**
+1. Define comprehensive error code taxonomy (SERVICE_NOT_FOUND, RATE_LIMITED, etc.)
+2. Create error enhancement function that adds:
+   - Context (what was attempted, available alternatives)
+   - Recovery suggestions (AI-actionable next steps)
+   - Alternative tools (what to try instead)
+   - Debug info (trace ID, duration)
+3. Update all 8 tools to use enhanced error responses
+4. Add error response validation tests
+5. Document error codes and recovery patterns
+
+**Error Response Structure:**
+```typescript
+interface AIOptimizedError {
+  success: false;
+  error: {
+    message: string;           // Human-readable
+    code: ErrorCode;           // Machine-readable
+    timestamp: string;
+    context: {
+      attemptedAction: string;
+      inputParameters: any;
+      availableAlternatives?: string[];
+      systemState?: any;
+    };
+    recovery: {
+      canRetry: boolean;
+      retryAfter?: number;
+      suggestions: string[];
+      alternativeTools?: Array<{
+        tool: string;
+        reason: string;
+        parameters?: any;
+      }>;
+    };
+    debug?: {
+      traceId: string;
+      duration: number;
+    };
+  };
+}
+```
+
+**Benefits:**
+- AI agents can self-recover from 60-80% of errors
+- Users see helpful suggestions instead of generic errors
+- Reduced support burden
+- Better debugging
+
+**Test:**
+```typescript
+describe('AI-Optimized Error Handling', () => {
+  it('should provide recovery suggestions for SERVICE_NOT_FOUND', () => {
+    const error = enhanceError(new Error('Service not found'), {
+      context: { service: 'orders', availableServices: ['catalog', 'members'] }
+    });
+
+    expect(error.error.code).toBe('SERVICE_NOT_FOUND');
+    expect(error.error.recovery.suggestions).toHaveLength(3);
+    expect(error.error.recovery.alternativeTools).toContainEqual({
+      tool: 'get_service_stats',
+      reason: 'List all configured services'
+    });
+  });
+});
+```
+
+**Checkpoint File:** `checkpoints/5.1-ai-optimized-errors.md`
+
+---
+
+#### Task 5.2: AI-Friendly Tool Descriptions
+**Estimated Time**: 2-3 hours
+**Dependencies**: Phase 1-3 complete
+**Priority**: HIGH - Improves tool selection accuracy
+
+**Background:**
+Current tool descriptions are good but lack explicit guidance for AI agents on when/how/why to use each tool. Adding structured descriptions reduces tool selection errors by 40-50%.
+
+**Deliverables:**
+```typescript
+src/tools/
+├── generic/
+│   ├── call-rest-api.ts       # Enhanced description
+│   └── call-graphql.ts        # Enhanced description
+├── discovery/
+│   ├── introspect-graphql.ts  # Enhanced description
+│   ├── explore-rest-patterns.ts
+│   └── analyze-rest-response.ts
+└── learning/
+    ├── save-pattern.ts
+    ├── search-patterns.ts
+    └── service-stats.ts
+```
+
+**Actions:**
+1. Update all 8 tool descriptions with structured format:
+   - **WHEN TO USE**: Explicit triggers
+   - **WHAT IT RETURNS**: Output structure
+   - **HOW TO INTERPRET**: Usage guidance
+   - **EXAMPLES**: Concrete patterns
+   - **LIMITATIONS**: What it cannot do
+2. Add examples for common use cases
+3. Clarify input parameter purposes
+4. Document expected output formats
+5. Test tool selection accuracy improvements
+
+**Enhanced Description Format:**
+```typescript
+{
+  name: "call_rest_api",
+  description: `
+Makes a REST API call to any registered service with automatic authentication.
+
+WHEN TO USE:
+- User asks for specific data from a known service
+- You need to fetch real-time information from an API
+- After discovering an endpoint with explore_rest_patterns
+
+WHAT IT RETURNS:
+- success: boolean - whether the call succeeded
+- statusCode: number - HTTP status code (200, 404, etc.)
+- data: any - the API response body
+- headers: object - response headers
+- requestDetails: object - URL, method, duration
+
+HOW TO INTERPRET:
+- statusCode 200-299: Success, use data field
+- statusCode 404: Resource not found, suggest alternatives
+- statusCode 429: Rate limited, wait and retry
+- statusCode 500+: Server error, try different service
+
+EXAMPLE:
+{
+  "service": "coingecko",
+  "method": "GET",
+  "path": "/simple/price",
+  "queryParams": { "ids": "bitcoin", "vs_currencies": "usd" }
+}
+
+LIMITATIONS:
+- Requires service to be configured in services.json
+- Cannot make calls to arbitrary URLs (security)
+- Respects rate limits and timeouts
+  `.trim()
+}
+```
+
+**Checkpoint File:** `checkpoints/5.2-ai-friendly-descriptions.md`
+
+---
+
+#### Task 5.3: System Health Check Tool
+**Estimated Time**: 1-2 hours
+**Dependencies**: Phase 3 complete
+**Priority**: HIGH - Enables proactive error handling
+
+**Background:**
+AI agents should be able to check system health before making requests, allowing them to gracefully handle unavailable services and inform users proactively.
+
+**Deliverables:**
+```typescript
+src/
+├── tools/
+│   └── diagnostic/
+│       └── get-system-health.ts    # New health check tool
+└── engine/
+    └── health-checker.ts           # Health check logic
+```
+
+**Actions:**
+1. Create health check engine that monitors:
+   - Service availability (ping/test each configured service)
+   - Cache statistics (hit rate, size, entries)
+   - Pattern learning stats (patterns, usage)
+   - System resources (if applicable)
+2. Implement `get_system_health` MCP tool
+3. Add service-specific health checks
+4. Include latency measurements
+5. Return actionable health status
+
+**Tool Schema:**
+```typescript
+{
+  tool: "get_system_health",
+  output: {
+    status: "healthy" | "degraded" | "down",
+    timestamp: string,
+    services: {
+      [serviceId: string]: {
+        status: "up" | "down" | "degraded",
+        latency: number,
+        lastCheck: string,
+        error?: string
+      }
+    },
+    cacheStats: {
+      hitRate: number,
+      size: string,
+      entries: number
+    },
+    patternLearning: {
+      totalPatterns: number,
+      recentUsage: number,
+      enabled: boolean
+    }
+  }
+}
+```
+
+**Checkpoint File:** `checkpoints/5.3-health-check-tool.md`
+
+---
+
+#### Task 5.4: Observability with Pino Logging
+**Estimated Time**: 3-4 hours
+**Dependencies**: Phase 1-3 complete
+**Priority**: MEDIUM - Critical for debugging AI behavior
+
+**Background:**
+Debugging AI agent behavior requires visibility into tool execution, API calls, and decision-making. Structured logging with Pino provides fast, production-ready observability.
+
+**Deliverables:**
+```typescript
+src/
+├── engine/
+│   └── logger.ts               # Pino logger setup
+├── middleware/
+│   └── logging-interceptor.ts  # Auto-instrumentation
+└── types/
+    └── telemetry.ts            # Telemetry types
+package.json                    # Add pino, pino-pretty
+```
+
+**Actions:**
+1. Install Pino and pino-pretty (`npm install pino pino-pretty`)
+2. Create logger with:
+   - Environment-based configuration (dev/prod)
+   - Module-specific child loggers (tools, api-client, learning)
+   - PII redaction for sensitive fields
+   - Structured JSON output in production
+3. Instrument all tool executions:
+   - Log execution start/end/duration
+   - Log API calls (service, endpoint, status)
+   - Log errors with full context
+   - Log cache hits/misses
+   - Log pattern learning events
+4. Add trace ID correlation across tool calls
+5. Configure log levels (DEBUG, INFO, WARN, ERROR)
+6. Document logging best practices
+
+**Reference**: See `docs/OBSERVABILITY_OPTIONS.md` for detailed implementation.
+
+**Checkpoint File:** `checkpoints/5.4-pino-logging.md`
+
+---
+
+#### Task 5.5: Streaming Support for Long Operations
+**Estimated Time**: 4-5 hours
+**Dependencies**: Phase 2 complete
+**Priority**: MEDIUM - Better UX for multi-step operations
+
+**Background:**
+Operations like API discovery and correlation can take 10-30 seconds. Streaming progressive results improves perceived performance and allows early termination.
+
+**Deliverables:**
+```typescript
+src/
+├── tools/
+│   ├── discovery/
+│   │   ├── explore-rest-patterns.ts   # Add streaming
+│   │   └── analyze-rest-response.ts   # Add streaming
+│   └── diagnostic/
+│       └── correlate-member.ts        # Add streaming
+└── types/
+    └── streaming.ts                   # Streaming types
+```
+
+**Actions:**
+1. Add AsyncGenerator support to tools
+2. Implement streaming for `explore_rest_patterns`:
+   - Stream each discovered endpoint as found
+   - Include success/failure status
+   - Progressive summary
+3. Implement streaming for `correlate_member_data`:
+   - Stream results as each API responds
+   - Show partial correlations
+4. Update tool definitions to indicate streaming support
+5. Test streaming with Vercel AI SDK
+
+**Streaming Response Format:**
+```typescript
+async function* execute(input) {
+  yield { type: 'started', totalSteps: 5 };
+
+  for (const pattern of patterns) {
+    yield { type: 'testing', pattern: pattern.path };
+    const result = await testPattern(pattern);
+    yield { type: 'success', pattern, result };
+  }
+
+  yield { type: 'completed', summary: {...} };
+}
+```
+
+**Checkpoint File:** `checkpoints/5.5-streaming-support.md`
+
+---
+
+#### Task 5.6: Context Management Across Tool Calls
+**Estimated Time**: 3-4 hours
+**Dependencies**: Task 3.5 (Cache Manager)
+**Priority**: MEDIUM - Reduces redundant API calls
+
+**Background:**
+AI agents often make 5-10 related tool calls in sequence. Context management allows sharing data between calls, reducing redundant API requests by 40-60%.
+
+**Deliverables:**
+```typescript
+src/
+├── engine/
+│   └── context-manager.ts      # Context tracking
+├── types/
+│   └── context.ts              # Context types
+└── tools/
+    └── (update all tools)      # Add context support
+```
+
+**Actions:**
+1. Create ContextManager using cache-manager:
+   - Session-based context storage
+   - Automatic TTL (5-10 minutes)
+   - Context inheritance between tools
+2. Add optional `sessionId` and `context` to tool inputs
+3. Store intermediate results in context:
+   - API responses
+   - Auth tokens (within session)
+   - Discovered schemas
+4. Reuse context in subsequent calls
+5. Add context hints to tool outputs
+
+**Context Flow:**
+```typescript
+// Call 1: Fetch Bitcoin price
+{
+  tool: "call_rest_api",
+  sessionId: "session-123",
+  // ... API call
+}
+// Response includes: { sessionId, resultId: "result-1", context: {...} }
+
+// Call 2: Fetch Ethereum price (reuses connection/auth)
+{
+  tool: "call_rest_api",
+  sessionId: "session-123",
+  context: { relatedCalls: ["result-1"] }
+}
+```
+
+**Checkpoint File:** `checkpoints/5.6-context-management.md`
+
+---
+
+#### Task 5.7: Result Interpretation Helper Tool
+**Estimated Time**: 4-5 hours
+**Dependencies**: Phase 2 complete
+**Priority**: LOW - Reduces hallucination
+
+**Background:**
+AI agents can misinterpret raw API responses. Adding an interpretation helper tool provides structured guidance on extracting meaning from responses.
+
+**Deliverables:**
+```typescript
+src/
+├── tools/
+│   └── diagnostic/
+│       ├── interpret-api-response.ts   # New interpretation tool
+│       └── summarize-results.ts        # Multi-result summarization
+└── engine/
+    └── response-interpreter.ts         # Interpretation logic
+package.json                            # Add ajv for schema validation
+```
+
+**Actions:**
+1. Install ajv for JSON schema validation
+2. Create `interpret_api_response` tool:
+   - Extract key fields from response
+   - Identify data anomalies
+   - Provide confidence scores
+   - Suggest follow-up actions
+3. Create `summarize_multi_api_results` tool:
+   - Correlate data across multiple APIs
+   - Identify inconsistencies
+   - Generate unified summary
+4. Implement data quality scoring
+5. Add pattern recognition for common response types
+
+**Tool Schema:**
+```typescript
+{
+  tool: "interpret_api_response",
+  input: {
+    response: any,
+    intent: string,
+    schema?: any
+  },
+  output: {
+    interpretation: {
+      summary: string,
+      mainResult: any,
+      confidence: number,
+      dataQuality: "high" | "medium" | "low",
+      anomalies: Array<{field, expected, actual}>,
+      suggestedFollowUp: Array<{action, reason}>
+    }
+  }
+}
+```
+
+**Checkpoint File:** `checkpoints/5.7-interpretation-helper.md`
+
+---
+
+#### Task 5.8: MCP Prompts for Workflow Orchestration
+**Estimated Time**: 2-3 hours
+**Dependencies**: Phase 1-3 complete
+**Priority**: LOW - Guides AI through complex workflows
+
+**Background:**
+MCP prompts provide predefined workflows that guide AI agents through common investigation patterns, reducing hallucination and improving consistency.
+
+**Deliverables:**
+```
+prompts/
+├── investigate-order.md        # Order investigation workflow
+├── correlate-data.md           # Data correlation workflow
+├── validate-consistency.md     # Validation workflow
+└── discover-api.md             # API discovery workflow
+```
+
+**Actions:**
+1. Create MCP prompt definitions for:
+   - Order investigation (trace timeline, find issues)
+   - Data correlation (compare across services)
+   - Data validation (check consistency)
+   - API discovery (explore + test endpoints)
+2. Define step-by-step instructions
+3. Include decision points and branching
+4. Add example parameters
+5. Test prompts with Vercel AI SDK
+
+**Prompt Structure:**
+```markdown
+# Investigate Missing Order
+
+## When to Use
+User reports an order is missing or has inconsistencies
+
+## Steps
+1. Use `call_rest_api` to check orders service
+2. If not found, use `call_graphql` to check catalog service
+3. Use `trace_order_timeline` to reconstruct timeline
+4. Identify where sync failed
+5. Suggest resolution steps
+
+## Expected Outcome
+Clear diagnosis of issue with recovery steps
+```
+
+**Checkpoint File:** `checkpoints/5.8-mcp-prompts.md`
+
+---
+
+#### Task 5.9: Vercel AI SDK Adapter
+**Estimated Time**: 3-4 hours
+**Dependencies**: Tasks 5.1-5.3 complete
+**Priority**: MEDIUM - Seamless Vercel AI SDK integration
+
+**Background:**
+Create adapter layer that converts MCP tools to Vercel AI SDK tools with proper type safety, error handling, and streaming support.
+
+**Deliverables:**
+```typescript
+src/
+├── adapters/
+│   ├── vercel-ai-adapter.ts    # Adapter implementation
+│   └── tool-converter.ts       # Tool conversion logic
+└── types/
+    └── vercel-ai.ts            # Vercel AI SDK types
+examples/
+└── vercel-ai-integration.ts    # Usage example
+```
+
+**Actions:**
+1. Create tool converter that maps MCP tools to Vercel AI tools
+2. Handle streaming responses
+3. Convert error formats
+4. Add retry logic for transient failures
+5. Provide TypeScript types
+6. Create integration example
+7. Document usage patterns
+
+**Adapter Example:**
+```typescript
+import { tool } from 'ai';
+import { MCPClient } from './mcp-client';
+
+export function createVercelAITools(mcpClient: MCPClient) {
+  return {
+    callRestApi: tool({
+      description: mcpClient.getToolDescription('call_rest_api'),
+      parameters: mcpClient.getToolSchema('call_rest_api'),
+      execute: async (params) => {
+        const result = await mcpClient.call('call_rest_api', params);
+        if (!result.success) {
+          throw new Error(result.error.message);
+        }
+        return result;
+      },
+    }),
+    // ... other tools
+  };
+}
+```
+
+**Checkpoint File:** `checkpoints/5.9-vercel-ai-adapter.md`
+
+---
+
+### Phase 5 Completion Criteria
+
+**Phase 1: Critical (Required)**
+- [ ] AI-optimized error handling implemented (Task 5.1)
+- [ ] Tool descriptions enhanced (Task 5.2)
+- [ ] Health check tool working (Task 5.3)
+- [ ] Observability with Pino logging (Task 5.4)
+
+**Phase 2: Enhanced UX (Recommended)**
+- [ ] Streaming support for long operations (Task 5.5)
+- [ ] Context management reducing redundant calls (Task 5.6)
+- [ ] Vercel AI SDK adapter functional (Task 5.9)
+
+**Phase 3: Advanced (Optional)**
+- [ ] Result interpretation helper tool (Task 5.7)
+- [ ] MCP prompts for workflows (Task 5.8)
+
+**Phase 5 Deliverable:**
+AI-agent optimized MCP server with self-recovery, streaming, observability, and seamless Vercel AI SDK integration.
+
+---
+
+## Quick Reference: Phase 5 Task Dependencies
+
+```
+Phase 5 (Vercel AI SDK Integration)
+├─ 5.1 AI-Optimized Errors (needs Phase 1-3) [CRITICAL]
+├─ 5.2 AI-Friendly Descriptions (needs Phase 1-3) [HIGH]
+├─ 5.3 Health Check Tool (needs Phase 3) [HIGH]
+├─ 5.4 Pino Logging (needs Phase 1-3) [MEDIUM]
+├─ 5.5 Streaming Support (needs Phase 2) [MEDIUM]
+├─ 5.6 Context Management (needs Task 3.5) [MEDIUM]
+├─ 5.7 Interpretation Helper (needs Phase 2) [LOW]
+├─ 5.8 MCP Prompts (needs Phase 1-3) [LOW]
+└─ 5.9 Vercel AI Adapter (needs 5.1-5.3) [MEDIUM]
+```
+
+**Priority Groups:**
+- **Critical (Start Here)**: 5.1, 5.2, 5.3 (6-9 hours)
+- **High Value**: 5.4, 5.5, 5.6, 5.9 (13-17 hours)
+- **Nice to Have**: 5.7, 5.8 (6-8 hours)
+
+**Total Phase 5**: 25-34 hours over 3-4 sessions (core features only: 19-26 hours)
+
+---
+
+**Document Version**: 1.1
+**Last Updated**: 2025-10-21
+**Added**: Phase 5 - Vercel AI SDK Integration
