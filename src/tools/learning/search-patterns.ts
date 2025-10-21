@@ -51,10 +51,41 @@ export class SearchLearnedPatternsTool {
   static getDefinition() {
     return {
       name: 'search_learned_patterns',
-      description:
-        'Searches for previously learned API patterns with intelligent matching and ranking. ' +
-        'Provides suggestions based on service, tags, or text search with relevance scores. ' +
-        'Use this to find successful API patterns that match your current needs.',
+      description: `Searches for previously learned API patterns with intelligent matching and ranking.
+
+WHEN TO USE:
+- Before making an API call (check if similar call was successful before)
+- User asks for data you've fetched in previous sessions
+- To find previously tested API patterns by keywords or tags
+- When explore_rest_patterns finds nothing (check learned patterns instead)
+- To discover what API calls are known to work
+
+WHAT IT RETURNS:
+- success (boolean): Search completed
+- patterns (array): Matching patterns sorted by relevance and usage count
+- totalFound (number): Total number of matches found
+
+HOW TO INTERPRET RESULTS:
+- patterns[0]: Most relevant/frequently used pattern (try this first)
+- Each pattern includes: name, service, apiType, pattern structure, tags
+- usageCount: How many times this pattern was used (higher = more proven)
+- lastUsed: When pattern was last successfully used
+- Use pattern.pattern field directly with call_rest_api or call_graphql
+
+EXAMPLE USAGE:
+{
+  "service": "coingecko",
+  "tags": ["bitcoin", "price"],
+  "query": "get bitcoin price",
+  "apiType": "rest",
+  "limit": 5
+}
+
+LIMITATIONS:
+- Only finds patterns saved via save_api_pattern (empty if none saved)
+- Returns empty array if no patterns match search criteria
+- Fuzzy search may miss exact matches (try different keywords/tags)
+- Patterns are not automatically validated (may be stale if API changed)`,
       inputSchema: {
         type: 'object',
         properties: {

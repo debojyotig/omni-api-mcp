@@ -54,10 +54,44 @@ export class GetServiceStatsTool {
   static getDefinition() {
     return {
       name: 'get_service_stats',
-      description:
-        'Gets statistics about learned patterns including total patterns, usage metrics, success rates, ' +
-        'and top patterns by quality. Can be filtered by service to get service-specific stats. ' +
-        'Use this to monitor pattern learning effectiveness and identify most reliable patterns.',
+      description: `Gets comprehensive statistics about configured services and learned API patterns.
+
+WHEN TO USE:
+- User asks "what services are available" or "what APIs can I access"
+- Before calling any API (check which services are configured and enabled)
+- When you get SERVICE_NOT_FOUND error (see available services)
+- To check service configuration and pattern learning statistics
+- To understand what data sources are available
+
+WHAT IT RETURNS:
+- success (boolean): Always true (even if no services configured)
+- stats (object): Comprehensive statistics including:
+  - totalServices: Number of configured services
+  - services: Array of service details (name, type, enabled, baseUrl, auth type)
+  - patterns: Pattern learning statistics (total saved, by service, recent usage)
+  - cache: Cache usage statistics (if applicable)
+
+HOW TO INTERPRET RESULTS:
+- services array: Shows all available REST and GraphQL services
+- Use service.name field with call_rest_api or call_graphql tools
+- enabled=false: Service is configured but disabled (cannot be used)
+- service.type: "rest" or "graphql" (determines which tool to use)
+- Check baseUrl to understand which external API each service connects to
+- patterns.total: Number of learned API patterns available
+
+EXAMPLE USAGE:
+{
+  "service": "coingecko"
+}
+
+Or to get all services:
+{}
+
+LIMITATIONS:
+- Shows configuration only, not real-time service health
+- Does not test connectivity (services may be configured but down)
+- Only shows services in services.json configuration file
+- Statistics are point-in-time (not continuously updated)`,
       inputSchema: {
         type: 'object',
         properties: {

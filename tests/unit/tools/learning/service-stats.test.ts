@@ -96,7 +96,7 @@ describe('GetServiceStatsTool', () => {
       const definition = GetServiceStatsTool.getDefinition();
 
       expect(definition.name).toBe('get_service_stats');
-      expect(definition.description).toContain('Gets statistics');
+      expect(definition.description).toContain('statistics');
       expect(definition.inputSchema.type).toBe('object');
       expect(definition.inputSchema.properties.service).toBeDefined();
     });

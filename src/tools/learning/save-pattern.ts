@@ -70,10 +70,44 @@ export class SaveApiPatternTool {
   static getDefinition() {
     return {
       name: 'save_api_pattern',
-      description:
-        'Saves a successful API interaction pattern for future reference and reuse. ' +
-        'Patterns include the request structure, service, and categorization tags. ' +
-        'Saved patterns can be searched and suggested for similar use cases.',
+      description: `Saves a successful API interaction pattern for future reference and reuse by AI agents.
+
+WHEN TO USE:
+- After successfully calling an API (save the working pattern for reuse)
+- To remember working API patterns for similar future requests
+- Building a knowledge base of tested and validated API calls
+- When you want other AI instances to benefit from your discoveries
+
+WHAT IT RETURNS:
+- success (boolean): Pattern saved successfully
+- pattern (object): The saved pattern with auto-generated ID and metadata
+- message: Confirmation message or error details if save failed
+
+HOW TO INTERPRET RESULTS:
+- success=true: Pattern is saved and immediately searchable via search_learned_patterns
+- Pattern includes: name, service, apiType, request structure, tags
+- Saved patterns track: usage count, last used timestamp, success rate
+- Use search_learned_patterns to find this pattern later
+
+EXAMPLE USAGE:
+{
+  "name": "Get Bitcoin Price from CoinGecko",
+  "service": "coingecko",
+  "apiType": "rest",
+  "pattern": {
+    "method": "GET",
+    "path": "/api/v3/simple/price",
+    "queryParams": { "ids": "bitcoin", "vs_currencies": "usd" }
+  },
+  "tags": ["cryptocurrency", "price", "bitcoin"],
+  "description": "Fetches current Bitcoin price in USD"
+}
+
+LIMITATIONS:
+- Patterns are stored locally in SQLite database (not shared across instances)
+- Duplicate patterns are allowed (use unique descriptive names)
+- Storage limited by available disk space
+- Does not validate if pattern still works (saved at time of success)`,
       inputSchema: {
         type: 'object',
         properties: {

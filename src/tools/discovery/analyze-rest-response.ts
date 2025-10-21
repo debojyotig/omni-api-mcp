@@ -514,38 +514,45 @@ export class AnalyzeRestResponseTool {
   static getDefinition(): ToolDefinition {
     return {
       name: 'analyze_rest_response',
-      description: `Analyzes REST API responses to infer structure, identify patterns, and suggest related endpoints.
+      description: `Analyzes REST API responses to understand structure, identify patterns, and discover related endpoints.
 
 WHEN TO USE:
-- After receiving a response from a REST API
-- To understand the structure of an undocumented API response
-- To discover related endpoints and resources
-- To identify pagination, HAL links, or embedded resources
+- After receiving a REST API response you need to understand
+- To discover pagination patterns, HAL links, or embedded resources
+- When response structure is complex or unclear
+- To find related endpoints based on response data
+- Before making multiple similar API calls (understand structure first)
 
-WHAT IT DOES:
-- Generates JSON schema from sample response
-- Detects pagination patterns (page-based, offset-based, cursor-based)
-- Identifies HAL (Hypertext Application Language) links
-- Finds embedded resources
-- Extracts related endpoint suggestions
-- Provides actionable recommendations for next steps
+WHAT IT RETURNS:
+- success (boolean): Analysis completed successfully
+- analysis (object): Detailed response analysis with:
+  - responseType: "object", "array", or "primitive"
+  - schema: Generated JSON schema of the response structure
+  - pagination: Detected pagination pattern (page-based, offset-based, cursor-based, or none)
+  - halLinks: Discovered HAL links (_links) to related resources
+  - embeddedResources: Nested data structures in the response
+  - relatedEndpoints: Suggested API endpoints inferred from response data
+  - suggestions: LLM-friendly recommendations for next steps
 
-RETURNS:
-- Response structure (type, schema, depth, field count)
-- Detected patterns (pagination, links, embedded)
-- List of related endpoints
-- LLM-friendly suggestions
+HOW TO INTERPRET RESULTS:
+- schema: Use this to understand field types and structure for future calls
+- pagination.type: Shows how to request next/previous pages (check pagination.nextPageParams)
+- halLinks: Direct links you can call with call_rest_api
+- relatedEndpoints: Suggested endpoints based on IDs/references in response
+- Combine with explore_rest_patterns for comprehensive API discovery
 
-EXAMPLE:
+EXAMPLE USAGE:
 {
-  "service": "orders",
-  "response": {
-    "id": "12345",
-    "name": "John Doe",
-    "orders": [{"id": "ORD-001"}]
-  },
-  "endpoint": "/api/users/12345"
-}`,
+  "service": "jsonplaceholder",
+  "response": { "id": 1, "userId": 10, "title": "Post title", "body": "..." },
+  "endpoint": "/posts/1"
+}
+
+LIMITATIONS:
+- Only analyzes structure, does not validate data correctness or completeness
+- May not detect custom or non-standard pagination schemes
+- Requires response to be JSON (cannot analyze XML, CSV, or plain text)
+- HAL link detection only works if API follows HAL specification`,
       inputSchema: {
         type: 'object',
         properties: {
