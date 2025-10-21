@@ -7,6 +7,8 @@ import { SaveApiPatternTool } from './learning/save-pattern.js';
 import { SearchLearnedPatternsTool } from './learning/search-patterns.js';
 import { GetServiceStatsTool } from './learning/service-stats.js';
 import { GetSystemHealthTool } from './diagnostic/get-system-health.js';
+import { InterpretApiResponseTool } from './diagnostic/interpret-api-response.js';
+import { SummarizeMultiApiResultsTool } from './diagnostic/summarize-results.js';
 import type { APIClientManager } from '../engine/client-manager.js';
 import type { PatternLearningEngine } from '../engine/pattern-learning.js';
 import type { HealthChecker } from '../engine/health-checker.js';
@@ -114,6 +116,19 @@ export class ToolRegistry {
         (input) => getSystemHealthTool.execute(input)
       );
     }
+
+    // Register interpretation tools (standalone, no dependencies)
+    const interpretApiResponseTool = new InterpretApiResponseTool();
+    this.registerTool(
+      interpretApiResponseTool.getDefinition(),
+      (input) => interpretApiResponseTool.execute(input)
+    );
+
+    const summarizeMultiApiResultsTool = new SummarizeMultiApiResultsTool();
+    this.registerTool(
+      summarizeMultiApiResultsTool.getDefinition(),
+      (input) => summarizeMultiApiResultsTool.execute(input)
+    );
   }
 
   /**
