@@ -9,6 +9,8 @@ import { APIClientManager } from './engine/client-manager.js';
 import { ToolRegistry } from './tools/registry.js';
 import { PatternLearningEngine } from './engine/pattern-learning.js';
 import { SQLitePatternStore } from './storage/stores/sqlite-store.js';
+import { CacheManager } from './engine/cache-manager.js';
+import { HealthChecker } from './engine/health-checker.js';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 
@@ -37,6 +39,7 @@ const server = new Server(
 // Global instances
 let toolRegistry: ToolRegistry;
 let learningEngine: PatternLearningEngine;
+let healthChecker: HealthChecker;
 
 /**
  * Initialize the server with configuration
@@ -54,6 +57,11 @@ async function initializeServer() {
 
     // Initialize client manager
     const clientManager = new APIClientManager(registry);
+
+    // Initialize cache manager
+    console.error('Initializing cache manager...');
+    const cacheManager = CacheManager.create();
+    console.error('Cache manager initialized');
 
     // Initialize pattern learning engine
     console.error('Initializing pattern learning engine...');
@@ -75,8 +83,21 @@ async function initializeServer() {
     await learningEngine.initialize();
     console.error('Pattern learning engine initialized (semantic search enabled)');
 
+    // Initialize health checker
+    console.error('Initializing health checker...');
+    healthChecker = new HealthChecker(
+      clientManager,
+      cacheManager,
+      learningEngine,
+      {
+        serviceTimeout: 5000,
+        includeServiceCheck: true,
+      }
+    );
+    console.error('Health checker initialized');
+
     // Initialize tool registry
-    toolRegistry = new ToolRegistry(clientManager, learningEngine);
+    toolRegistry = new ToolRegistry(clientManager, learningEngine, healthChecker);
 
     console.error(`Registered ${toolRegistry.getToolNames().length} tools: ${toolRegistry.getToolNames().join(', ')}`);
   } catch (error) {

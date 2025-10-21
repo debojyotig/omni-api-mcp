@@ -6,8 +6,10 @@ import { AnalyzeRestResponseTool } from './discovery/analyze-rest-response.js';
 import { SaveApiPatternTool } from './learning/save-pattern.js';
 import { SearchLearnedPatternsTool } from './learning/search-patterns.js';
 import { GetServiceStatsTool } from './learning/service-stats.js';
+import { GetSystemHealthTool } from './diagnostic/get-system-health.js';
 import type { APIClientManager } from '../engine/client-manager.js';
 import type { PatternLearningEngine } from '../engine/pattern-learning.js';
+import type { HealthChecker } from '../engine/health-checker.js';
 
 /**
  * Tool handler function type
@@ -32,7 +34,8 @@ export class ToolRegistry {
 
   constructor(
     private clientManager: APIClientManager,
-    private learningEngine?: PatternLearningEngine
+    private learningEngine?: PatternLearningEngine,
+    private healthChecker?: HealthChecker
   ) {
     this.registerBuiltInTools();
   }
@@ -97,6 +100,16 @@ export class ToolRegistry {
       this.registerTool(
         GetServiceStatsTool.getDefinition(),
         (input) => getServiceStatsTool.execute(input)
+      );
+    }
+
+    // Register diagnostic tools if health checker is available
+    if (this.healthChecker) {
+      // Register get_system_health tool
+      const getSystemHealthTool = new GetSystemHealthTool(this.healthChecker);
+      this.registerTool(
+        GetSystemHealthTool.getDefinition(),
+        (input) => getSystemHealthTool.execute(input)
       );
     }
   }
