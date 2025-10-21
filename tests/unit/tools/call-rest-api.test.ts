@@ -309,8 +309,8 @@ describe('CallRestApiTool', () => {
 
       expect(result.success).toBe(false);
       expect(result.statusCode).toBe(404);
-      expect(result.error?.code).toBe('NOT_FOUND');
-      expect(result.error?.message).toBe('Resource not found');
+      expect(result.error?.code).toBe('RESOURCE_NOT_FOUND');
+      expect(result.error?.message).toContain('not found');
     });
 
     it('should handle validation errors', async () => {
@@ -321,7 +321,7 @@ describe('CallRestApiTool', () => {
       });
 
       expect(result.success).toBe(false);
-      expect(result.error?.code).toBe('EXECUTION_ERROR');
+      expect(result.error?.code).toBe('VALIDATION_ERROR');
     });
   });
 });

@@ -1,6 +1,8 @@
-import { z } from 'zod';
+import { z, ZodError } from 'zod';
 import type { APIClientManager } from '../../engine/client-manager.js';
 import type { HttpMethod } from '../../types/client.js';
+import type { AIFriendlyError } from '../../types/error.js';
+import { ErrorHandler } from '../../engine/error-handler.js';
 
 /**
  * Input schema for call_rest_api tool
@@ -30,7 +32,7 @@ export interface CallRestApiResponse {
     method: string;
     duration: number;
   };
-  error?: {
+  error?: AIFriendlyError | {
     message: string;
     code: string;
     details?: any;
@@ -106,13 +108,30 @@ export class CallRestApiTool {
 
       // Check if service exists
       if (!this.clientManager.hasService(validatedInput.service)) {
-        return this.createErrorResponse(
+        const availableServices = this.clientManager.listServices();
+        const aiError = ErrorHandler.enhance(
           'SERVICE_NOT_FOUND',
           `Service "${validatedInput.service}" not found or not available`,
-          0,
-          startTime,
-          validatedInput
+          {
+            service: validatedInput.service,
+            tool: 'call_rest_api',
+            userIntent: 'make REST API call',
+            input: validatedInput,
+            availableServices,
+          }
         );
+
+        return {
+          success: false,
+          statusCode: 0,
+          headers: {},
+          requestDetails: {
+            url: validatedInput.path,
+            method: validatedInput.method,
+            duration: Date.now() - startTime,
+          },
+          error: aiError,
+        };
       }
 
       // Substitute path parameters
@@ -141,7 +160,22 @@ export class CallRestApiTool {
           },
         };
       } else {
-        // API error
+        // API error - enhance with AI-friendly error
+        const aiError = ErrorHandler.enhanceAPIError(
+          response.status,
+          response.error?.message || 'Request failed',
+          validatedInput.service,
+          {
+            tool: 'call_rest_api',
+            userIntent: 'make REST API call',
+            input: validatedInput,
+            additionalContext: {
+              statusCode: response.status,
+              apiMessage: response.error?.message || 'Request failed',
+            },
+          }
+        );
+
         return {
           success: false,
           statusCode: response.status,
@@ -151,23 +185,54 @@ export class CallRestApiTool {
             method: validatedInput.method,
             duration: response.metadata.duration,
           },
-          error: {
-            message: response.error?.message || 'Request failed',
-            code: response.error?.code || 'API_ERROR',
-            details: response.error?.details,
-          },
+          error: aiError,
         };
       }
     } catch (error) {
-      // Unexpected error (including validation errors)
-      return this.createErrorResponse(
+      // Handle validation errors
+      if (error instanceof ZodError) {
+        const aiError = ErrorHandler.enhanceValidationError(error, {
+          tool: 'call_rest_api',
+          userIntent: 'make REST API call',
+          input: input as any,
+        });
+
+        return {
+          success: false,
+          statusCode: 0,
+          headers: {},
+          requestDetails: {
+            url: '',
+            method: '',
+            duration: Date.now() - startTime,
+          },
+          error: aiError,
+        };
+      }
+
+      // Unexpected error
+      const aiError = ErrorHandler.enhance(
         'EXECUTION_ERROR',
         error instanceof Error ? error.message : 'Unknown error occurred',
-        0,
-        startTime,
-        input as any,
-        error
+        {
+          tool: 'call_rest_api',
+          userIntent: 'make REST API call',
+          input: input as any,
+        },
+        error instanceof Error ? error : undefined
       );
+
+      return {
+        success: false,
+        statusCode: 0,
+        headers: {},
+        requestDetails: {
+          url: '',
+          method: '',
+          duration: Date.now() - startTime,
+        },
+        error: aiError,
+      };
     }
   }
 
@@ -186,33 +251,5 @@ export class CallRestApiTool {
     }
 
     return result;
-  }
-
-  /**
-   * Create error response
-   */
-  private createErrorResponse(
-    code: string,
-    message: string,
-    statusCode: number,
-    startTime: number,
-    input: CallRestApiInput,
-    details?: any
-  ): CallRestApiResponse {
-    return {
-      success: false,
-      statusCode,
-      headers: {},
-      requestDetails: {
-        url: input.path,
-        method: input.method,
-        duration: Date.now() - startTime,
-      },
-      error: {
-        code,
-        message,
-        details,
-      },
-    };
   }
 }

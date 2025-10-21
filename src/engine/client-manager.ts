@@ -216,6 +216,15 @@ export class APIClientManager {
   }
 
   /**
+   * Get all available service IDs (both REST and GraphQL)
+   */
+  listServices(): string[] {
+    return Object.entries(this.registry.services)
+      .filter(([_, config]) => config.enabled)
+      .map(([id]) => id);
+  }
+
+  /**
    * Get service configuration
    */
   getServiceConfig(serviceId: string): ServiceConfig | undefined {
