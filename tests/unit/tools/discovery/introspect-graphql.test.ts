@@ -23,6 +23,7 @@ describe('IntrospectGraphQLTool', () => {
     // Create mock client manager
     mockClientManager = {
       getGraphQLClient: jest.fn().mockReturnValue(mockGraphQLClient),
+      getAvailableGraphQLServices: jest.fn().mockReturnValue(['countries', 'spacex', 'catalog']),
     } as any;
 
     tool = new IntrospectGraphQLTool(mockClientManager);

@@ -1,6 +1,8 @@
 /**
  * Explore REST Patterns Tool
  *
+import type { AIFriendlyError } from '../../types/error.js';
+import { ErrorHandler } from '../../engine/error-handler.js';
  * Discovers REST API endpoints using common patterns when documentation is unavailable.
  * Attempts multiple endpoint patterns and analyzes successful responses.
  */

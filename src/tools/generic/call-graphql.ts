@@ -1,5 +1,7 @@
-import { z } from 'zod';
+import { z, ZodError } from 'zod';
 import type { APIClientManager } from '../../engine/client-manager.js';
+import type { AIFriendlyError } from '../../types/error.js';
+import { ErrorHandler } from '../../engine/error-handler.js';
 
 /**
  * Input schema for call_graphql tool
@@ -29,6 +31,7 @@ export interface CallGraphQLResponse {
   success: boolean;
   data?: any;
   errors?: GraphQLError[];
+  aiError?: AIFriendlyError;
   requestDetails: {
     operationName?: string;
     duration: number;
@@ -110,9 +113,27 @@ export class CallGraphQLTool {
           },
         ];
 
+        // Create AI-friendly error
+        const errorMessage = gqlErrors[0]?.message || 'GraphQL query failed';
+        const aiError = ErrorHandler.enhance(
+          'GRAPHQL_ERROR',
+          errorMessage,
+          {
+            service: validatedInput.service,
+            tool: 'call_graphql',
+            userIntent: 'execute GraphQL query',
+            input: validatedInput,
+            additionalContext: {
+              graphqlError: errorMessage,
+              errorCount: gqlErrors.length,
+            },
+          }
+        );
+
         return {
           success: false,
           errors: gqlErrors,
+          aiError,
           requestDetails: {
             operationName: validatedInput.operationName,
             duration,
@@ -133,7 +154,13 @@ export class CallGraphQLTool {
       const duration = Date.now() - startTime;
 
       // Handle validation errors
-      if (error instanceof z.ZodError) {
+      if (error instanceof ZodError) {
+        const aiError = ErrorHandler.enhanceValidationError(error, {
+          tool: 'call_graphql',
+          userIntent: 'execute GraphQL query',
+          input: input as any,
+        });
+
         return {
           success: false,
           errors: [
@@ -144,14 +171,60 @@ export class CallGraphQLTool {
               },
             },
           ],
+          aiError,
           requestDetails: {
             duration,
           },
         };
       }
 
-      // Handle other errors (service not found, network errors, etc.)
+      // Handle service not found errors
+      if (error instanceof Error && error.message.includes('Service not found')) {
+        const availableServices = this.clientManager.getAvailableGraphQLServices();
+        // Extract service name from error message
+        const serviceMatch = error.message.match(/Service not found: (\w+)/);
+        const serviceName = serviceMatch ? serviceMatch[1] : 'unknown';
+
+        const aiError = ErrorHandler.enhance(
+          'SERVICE_NOT_FOUND',
+          error.message,
+          {
+            service: serviceName,
+            tool: 'call_graphql',
+            userIntent: 'execute GraphQL query',
+            input: input as any,
+            availableServices,
+          },
+          error
+        );
+
+        return {
+          success: false,
+          errors: [
+            {
+              message: error.message,
+            },
+          ],
+          aiError,
+          requestDetails: {
+            duration,
+          },
+        };
+      }
+
+      // Handle other errors (network errors, etc.)
       const errorMessage = error instanceof Error ? error.message : String(error);
+      const aiError = ErrorHandler.enhance(
+        'EXECUTION_ERROR',
+        errorMessage,
+        {
+          tool: 'call_graphql',
+          userIntent: 'execute GraphQL query',
+          input: input as any,
+        },
+        error instanceof Error ? error : undefined
+      );
+
       return {
         success: false,
         errors: [
@@ -162,6 +235,7 @@ export class CallGraphQLTool {
             },
           },
         ],
+        aiError,
         requestDetails: {
           duration,
         },

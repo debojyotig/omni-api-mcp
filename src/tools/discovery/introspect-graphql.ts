@@ -1,5 +1,7 @@
-import { z } from 'zod';
+import { z, ZodError } from 'zod';
 import type { APIClientManager } from '../../engine/client-manager.js';
+import type { AIFriendlyError } from '../../types/error.js';
+import { ErrorHandler } from '../../engine/error-handler.js';
 
 /**
  * Input schema for introspect_graphql_schema tool
@@ -77,6 +79,7 @@ export interface IntrospectGraphQLResponse {
     message: string;
     extensions?: any;
   }>;
+  aiError?: AIFriendlyError;
 }
 
 /**
@@ -135,6 +138,18 @@ export class IntrospectGraphQLTool {
 
       if (!response.success || !response.data) {
         // Handle introspection failure
+        const errorMessage = response.error?.message || 'Failed to introspect schema';
+        const aiError = ErrorHandler.enhance(
+          'GRAPHQL_ERROR',
+          errorMessage,
+          {
+            service: validatedInput.service,
+            tool: 'introspect_graphql_schema',
+            userIntent: 'discover GraphQL schema',
+            input: validatedInput,
+          }
+        );
+
         return {
           success: false,
           errors: response.error
@@ -145,6 +160,7 @@ export class IntrospectGraphQLTool {
                 },
               ]
             : [{ message: 'Failed to introspect schema' }],
+          aiError,
         };
       }
 
@@ -161,7 +177,13 @@ export class IntrospectGraphQLTool {
       };
     } catch (error) {
       // Handle validation errors and other exceptions
-      if (error instanceof z.ZodError) {
+      if (error instanceof ZodError) {
+        const aiError = ErrorHandler.enhanceValidationError(error, {
+          tool: 'introspect_graphql_schema',
+          userIntent: 'discover GraphQL schema',
+          input: input as any,
+        });
+
         return {
           success: false,
           errors: [
@@ -172,10 +194,44 @@ export class IntrospectGraphQLTool {
               },
             },
           ],
+          aiError,
+        };
+      }
+
+      // Handle service not found errors
+      if (error instanceof Error && error.message.includes('Service not found')) {
+        const availableServices = this.clientManager.getAvailableGraphQLServices();
+        const aiError = ErrorHandler.enhance(
+          'SERVICE_NOT_FOUND',
+          error.message,
+          {
+            tool: 'introspect_graphql_schema',
+            userIntent: 'discover GraphQL schema',
+            input: input as any,
+            availableServices,
+          },
+          error
+        );
+
+        return {
+          success: false,
+          errors: [{ message: error.message }],
+          aiError,
         };
       }
 
       const errorMessage = error instanceof Error ? error.message : String(error);
+      const aiError = ErrorHandler.enhance(
+        'EXECUTION_ERROR',
+        errorMessage,
+        {
+          tool: 'introspect_graphql_schema',
+          userIntent: 'discover GraphQL schema',
+          input: input as any,
+        },
+        error instanceof Error ? error : undefined
+      );
+
       return {
         success: false,
         errors: [
@@ -186,6 +242,7 @@ export class IntrospectGraphQLTool {
             },
           },
         ],
+        aiError,
       };
     }
   }
