@@ -13,6 +13,7 @@ import {
   QueryExplanation,
   FilterMatch,
   UseCaseMatch,
+  IntentAnalysis,
 } from './types.js';
 
 export class QuerySuggester {
@@ -490,5 +491,12 @@ export class QuerySuggester {
     }
 
     return unique;
+  }
+
+  /**
+   * Analyze intent to extract keywords, entities, and determine query type
+   */
+  analyzeIntent(intent: string): IntentAnalysis {
+    return this.intentMatcher.analyzeIntent(intent);
   }
 }

@@ -10,6 +10,7 @@ import {
   UseCaseMatch,
   FilterPattern,
   UseCase,
+  IntentAnalysis,
 } from './types.js';
 
 export class IntentMatcher {
@@ -255,5 +256,64 @@ export class IntentMatcher {
     }
 
     return 'General match';
+  }
+
+  /**
+   * Analyze intent to extract keywords, entities, and determine query type
+   */
+  analyzeIntent(intent: string): IntentAnalysis {
+    const keywords = this.extractKeywords(intent);
+
+    // Extract entities (service names, environments, etc.)
+    const entities: Array<{ type: string; value: string }> = [];
+
+    // Common service indicators
+    const servicePattern = /service[:\s]+([a-zA-Z0-9\-_]+)/gi;
+    let match;
+    while ((match = servicePattern.exec(intent)) !== null) {
+      entities.push({ type: 'service', value: match[1] });
+    }
+
+    // Environment indicators
+    const environments = ['production', 'staging', 'development', 'prod', 'stg', 'dev'];
+    for (const env of environments) {
+      if (intent.toLowerCase().includes(env)) {
+        entities.push({ type: 'environment', value: env });
+      }
+    }
+
+    // Determine query type based on keywords
+    let queryType: 'metrics' | 'apm' | 'logs' = 'apm'; // default
+
+    const metricsKeywords = ['average', 'avg', 'sum', 'max', 'min', 'count', 'cpu', 'memory', 'disk', 'metric'];
+    const apmKeywords = ['trace', 'span', 'request', 'latency', 'duration', 'error', 'status', 'code'];
+    const logsKeywords = ['log', 'logs', 'message'];
+
+    const metricsScore = keywords.filter(k => metricsKeywords.includes(k)).length;
+    const apmScore = keywords.filter(k => apmKeywords.includes(k)).length;
+    const logsScore = keywords.filter(k => logsKeywords.includes(k)).length;
+
+    if (metricsScore > apmScore && metricsScore > logsScore) {
+      queryType = 'metrics';
+    } else if (logsScore > apmScore && logsScore > metricsScore) {
+      queryType = 'logs';
+    }
+
+    // Determine category if possible
+    let category: string | undefined;
+    if (keywords.some(k => ['error', 'errors', 'exception', 'failure'].includes(k))) {
+      category = 'error_monitoring';
+    } else if (keywords.some(k => ['slow', 'latency', 'performance', 'duration'].includes(k))) {
+      category = 'performance';
+    } else if (keywords.some(k => ['deploy', 'deployment', 'release'].includes(k))) {
+      category = 'deployment';
+    }
+
+    return {
+      keywords,
+      category,
+      entities,
+      queryType,
+    };
   }
 }
