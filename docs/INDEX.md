@@ -98,6 +98,21 @@ Development guides and best practices used by both projects.
 
 ---
 
+### [SYMLINK_WORKFLOW.md](development/SYMLINK_WORKFLOW.md)
+**Shared Documentation Symlink Workflow**
+- How the docs/ symlink works between projects
+- Git behavior with symlinks explained
+- Claude Code behavior with symlinks
+- Correct workflow for editing shared docs
+- Helper scripts for easy commits
+- Troubleshooting common issues
+
+**Relevant to**: Both projects (docs folder is symlinked from omni-agent to omni-api-mcp)
+
+**Critical**: Read this if you're editing documentation from omni-agent or using Claude Code in omni-agent context. All doc changes must be committed from omni-api-mcp.
+
+---
+
 ## 🎯 Features (omni-api-mcp Specific)
 
 Feature specifications specific to the omni-api-mcp MCP server.
