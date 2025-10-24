@@ -113,6 +113,21 @@ Development guides and best practices used by both projects.
 
 ---
 
+### [FEATURE_BRANCH_WORKFLOW.md](development/FEATURE_BRANCH_WORKFLOW.md)
+**Feature Branch & Merge Workflow for Solo Development**
+- Creating feature branches for workstreams
+- Complete merge workflow without pull requests
+- Pre-merge checklist and verification
+- Claude Code integration prompts
+- Troubleshooting merge conflicts
+- Best practices for solo development
+
+**Relevant to**: Both projects (same git workflow)
+
+**Usage**: Read this before starting each new workstream and when ready to merge to master. Explains how to merge feature branches without pull requests since you're the only developer.
+
+---
+
 ## 🎯 Features (omni-api-mcp Specific)
 
 Feature specifications specific to the omni-api-mcp MCP server.
