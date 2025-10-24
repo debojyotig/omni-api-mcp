@@ -767,7 +767,7 @@ git checkout -b recovery/fix-broken-merge
 ### Scenario 3: Lost Track of What You Were Building
 
 ```bash
-# Read master context
+# Read main context
 cat CLAUDE.md (auto-loads)
 
 # See full picture
