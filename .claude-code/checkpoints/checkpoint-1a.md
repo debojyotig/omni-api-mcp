@@ -344,7 +344,7 @@ console.log(estimate);
 ## Next Checkpoint
 
 After completing this checkpoint:
-- **Merge to master**: `git checkout master && git merge --no-ff feature/response-size-manager`
+- **Merge to main**: `git checkout main && git merge --no-ff feature/response-size-manager`
 - **Tag**: `git tag checkpoint-1a`
 - **Next**: Choose another workstream (1B, 1C, or 1D) or continue to Phase 2
 
