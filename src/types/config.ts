@@ -39,6 +39,7 @@ export interface CustomAuth {
   type: 'custom';
   customProvider: string;
   customConfig?: Record<string, any>;
+  headers?: Record<string, string>;
 }
 
 export type AuthConfig = BearerAuth | ApiKeyAuth | BasicAuth | OAuth2Auth | CustomAuth;

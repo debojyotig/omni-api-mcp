@@ -43,6 +43,10 @@ export function createLogger(config?: LoggerConfig): PinoLogger {
   const logLevel = config?.level || process.env.LOG_LEVEL || (isDevelopment ? 'debug' : 'info');
   const usePretty = config?.pretty ?? isDevelopment;
 
+  // Detect if running in stdio mode (MCP server)
+  // When stdin is not a TTY, we're in stdio mode and MUST write logs to stderr
+  const isStdioMode = !process.stdin.isTTY;
+
   const pinoConfig: pino.LoggerOptions = {
     level: logLevel,
 
@@ -80,6 +84,9 @@ export function createLogger(config?: LoggerConfig): PinoLogger {
         ignore: 'pid,hostname',
         singleLine: false,
         messageFormat: '{module} | {msg}',
+        // CRITICAL: In stdio mode, pino-pretty MUST write to stderr
+        // Otherwise it pollutes stdout and breaks JSON-RPC protocol
+        destination: isStdioMode ? 2 : 1, // 2 = stderr, 1 = stdout
       },
     };
   }
@@ -87,6 +94,11 @@ export function createLogger(config?: LoggerConfig): PinoLogger {
   // Create logger with optional file destination
   if (config?.destination) {
     return pino(pinoConfig, pino.destination(config.destination));
+  }
+
+  // In stdio mode without pretty printing, write to stderr
+  if (isStdioMode && !usePretty) {
+    return pino(pinoConfig, pino.destination(2)); // stderr
   }
 
   return pino(pinoConfig);

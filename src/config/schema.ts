@@ -52,6 +52,7 @@ const CustomAuthSchema = z.object({
   type: z.literal('custom'),
   customProvider: z.string(),
   customConfig: z.record(z.any()).optional(),
+  headers: z.record(z.string()).optional(),
 });
 
 export const AuthConfigSchema = z.union([
