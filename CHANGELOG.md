@@ -9,6 +9,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+#### Service Matter Expert (SME) System (Checkpoint 1B)
+
+- **Knowledge Base System** - Structured, declarative knowledge bases per service
+  - Complete DataDog knowledge base (2,442 lines of YAML/JSON)
+  - Service metadata, endpoints, query syntax rules, filter patterns, use cases
+  - JSON schemas for request/response validation
+  - Automatic loading and caching via `KnowledgeBaseLoader`
+  - Extensible to any API service
+
+- **Query Validation with Auto-Correction**
+  - Validates DataDog metrics and APM queries before execution
+  - Detects missing `@` prefix for custom attributes
+  - Fixes invalid operators (`=` → `:`, `=>` → `:>=`)
+  - Validates aggregation functions against knowledge base
+  - Checks boolean logic (AND, OR, NOT operators)
+  - Provides corrected queries with actionable suggestions
+  - Position tracking for precise error locations
+
+- **Smart Query Suggester** - Natural language to query conversion
+  - Intent matching to filter patterns using weighted scoring
+  - Use case matching with confidence scores (0-1 scale)
+  - Keyword extraction with stop word filtering
+  - Entity extraction (services, environments)
+  - Ranked suggestions with explanations
+  - Complete example API request generation
+  - Category filtering (error_monitoring, performance, etc.)
+
+- **Query Explanation** - Plain English descriptions
+  - Parses queries into structured components
+  - Explains filters, operators, and scope
+  - Estimates query volume (low/medium/high/very high)
+  - Identifies potential issues (broad wildcards, etc.)
+  - Breaks down complex multi-condition queries
+
+- **New MCP Tools**
+  - `validate_query` - Validate query syntax with auto-correction
+  - `suggest_query` - Generate queries from natural language intent
+  - `explain_query` - Explain queries in plain English
+  - `get_service_capabilities` - Discover service endpoints and features
+
+- **Core Components**
+  - `KnowledgeBaseLoader` - YAML/JSON loader with caching
+  - `QueryParser` - Parses metrics and APM query syntax
+  - `QueryValidator` - Syntax validation with auto-correction
+  - `IntentMatcher` - Matches user intent to patterns and use cases
+  - `QuerySuggester` - Generates query suggestions with explanations
+
+- **Comprehensive Documentation**
+  - API Reference: `docs/api/SME_SYSTEM.md` (534 lines)
+  - Usage Examples: `docs/examples/sme-examples.md` (480 lines, 10+ examples)
+  - Knowledge base structure documentation
+  - Guide for adding new services
+
 #### Response Size Management System (Checkpoint 1A)
 
 - **ResponseSizeManager Class** - Intelligent response size prediction system
@@ -47,12 +100,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `ToolRegistry` constructor updated to accept optional `KnowledgeBase` parameter
+- Server initialization now includes SME system setup with DataDog knowledge base
 - `call_rest_api` and `call_graphql` tools now accept optional `ResponseSizeManager` instance
-- `ToolRegistry` constructor updated to accept `ResponseSizeManager` parameter
-- Server initialization now includes ResponseSizeManager setup
+- Server initialization includes ResponseSizeManager setup
 
 ### Technical Details
 
+**SME System (Checkpoint 1B)**:
+- **Core**: `src/sme/loader.ts`, `src/sme/query-parser.ts`, `src/sme/validator.ts`, `src/sme/intent-matcher.ts`, `src/sme/suggester.ts`
+- **Tools**: `src/tools/sme/validate-query.ts`, `src/tools/sme/suggest-query.ts`, `src/tools/sme/explain-query.ts`, `src/tools/sme/get-service-capabilities.ts`
+- **Types**: `src/sme/types.ts` (415 lines of TypeScript interfaces)
+- **Tests**: 219 SME-specific tests, all passing
+  - Loader: 31 tests
+  - Parser: 28 tests
+  - Validator: 54 tests
+  - Suggester: 37 tests (including intent matcher)
+  - Tools: 77 tests (validate: 11, suggest: 20, explain: 22, capabilities: 24)
+- **Knowledge Base**: `knowledge/datadog/` (2,442 lines)
+- **Documentation**: `docs/api/SME_SYSTEM.md`, `docs/examples/sme-examples.md`
+- **Dependencies**: `js-yaml` for YAML parsing
+- **Test Coverage**: 100% for core SME components
+- **Total Code**: ~4,200 lines (implementation + tests + docs)
+
+**Response Size Management (Checkpoint 1A)**:
 - **Location**: `src/safety/response-size-manager.ts`
 - **Tests**: `tests/unit/safety/response-size-manager.test.ts` (31 tests, all passing)
 - **Integration**: `src/tools/generic/call-rest-api.ts`, `src/tools/generic/call-graphql.ts`

@@ -12,6 +12,7 @@ import { SQLitePatternStore } from './storage/stores/sqlite-store.js';
 import { CacheManager } from './engine/cache-manager.js';
 import { HealthChecker } from './engine/health-checker.js';
 import { ResponseSizeManager } from './safety/response-size-manager.js';
+import { KnowledgeBaseLoader } from './sme/loader.js';
 import { serverLogger } from './engine/logger.js';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
@@ -24,6 +25,7 @@ const __dirname = dirname(__filename);
 const PROJECT_ROOT = resolve(__dirname, '..');
 const CONFIG_PATH = resolve(PROJECT_ROOT, 'config', 'services.json');
 const DATA_PATH = resolve(PROJECT_ROOT, 'data', 'patterns.db');
+const KNOWLEDGE_PATH = resolve(PROJECT_ROOT, 'knowledge');
 
 // Initialize server
 const server = new Server(
@@ -43,6 +45,7 @@ let toolRegistry: ToolRegistry;
 let learningEngine: PatternLearningEngine;
 let healthChecker: HealthChecker;
 let responseSizeManager: ResponseSizeManager;
+let knowledgeBaseLoader: KnowledgeBaseLoader;
 
 /**
  * Initialize the server with configuration
@@ -106,8 +109,29 @@ async function initializeServer() {
     responseSizeManager = new ResponseSizeManager();
     serverLogger.info('Response size manager initialized');
 
-    // Initialize tool registry
-    toolRegistry = new ToolRegistry(clientManager, learningEngine, healthChecker, responseSizeManager);
+    // Initialize knowledge base loader for SME system
+    serverLogger.info('Initializing SME system (knowledge base loader)...');
+    knowledgeBaseLoader = new KnowledgeBaseLoader(KNOWLEDGE_PATH);
+
+    // Load DataDog knowledge base
+    const datadogKB = await knowledgeBaseLoader.loadService('datadog');
+    serverLogger.info(
+      {
+        endpoints: datadogKB.endpoints.length,
+        filterPatterns: Object.keys(datadogKB.filterPatterns).length,
+        useCases: datadogKB.useCases.length,
+      },
+      'DataDog knowledge base loaded'
+    );
+
+    // Initialize tool registry with SME system
+    toolRegistry = new ToolRegistry(
+      clientManager,
+      learningEngine,
+      healthChecker,
+      responseSizeManager,
+      datadogKB
+    );
 
     const toolNames = toolRegistry.getToolNames();
     serverLogger.info(
