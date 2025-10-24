@@ -17,9 +17,13 @@ const DEFAULT_CONFIG_PATH = process.env.CONFIG_PATH || './config/services.json';
 
 /**
  * Loads environment variables from .env file
+ * IMPORTANT: debug must be false to prevent stdout pollution in MCP stdio mode
  */
 export function loadEnvironmentVariables(envPath?: string): void {
-  const result = loadEnv({ path: envPath });
+  const result = loadEnv({
+    path: envPath,
+    debug: false, // Disable debug output - breaks MCP stdio JSON-RPC protocol
+  });
   if (result.error) {
     console.warn('Warning: Could not load .env file:', result.error.message);
   }
@@ -56,8 +60,12 @@ export async function loadServiceRegistry(
     allowPartialLoad = false,
   } = options;
 
-  // Load environment variables first
-  loadEnvironmentVariables();
+  // Load environment variables first (skip if running in stdio mode)
+  // When running as MCP server via stdio, env vars are inherited from parent
+  // Loading .env would pollute stdout with debug messages, breaking JSON-RPC protocol
+  if (process.stdin.isTTY) {
+    loadEnvironmentVariables();
+  }
 
   // Read configuration file
   const rawConfig = await readConfigFile(configPath);
