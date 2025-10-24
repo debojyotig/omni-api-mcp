@@ -1,6 +1,6 @@
 # Feature Branch Workflow for Solo Development
 
-**Purpose**: Guide for managing feature branches and merging to master when working solo (no pull requests, no code review).
+**Purpose**: Guide for managing feature branches and merging to main when working solo (no pull requests, no code review).
 
 **Context**: You're the only developer, using Claude Code for development, working locally until the app gains traction in your org.
 
@@ -21,8 +21,8 @@
 ### Starting a New Workstream
 
 ```bash
-# 1. Ensure master is clean
-git checkout master
+# 1. Ensure main is clean
+git checkout main
 git status  # Should be clean
 
 # 2. Create feature branch
@@ -41,15 +41,15 @@ git status  # Should be clean
 # 2. Run tests
 npm test
 
-# 3. Switch to master
-git checkout master
+# 3. Switch to main
+git checkout main
 git pull  # In case you have remote changes
 
 # 4. Merge feature branch (fast-forward preferred)
 git merge feature/response-size-manager
 
 # 5. Push to remote (if you have one)
-git push origin master
+git push origin main
 
 # 6. Delete feature branch
 git branch -d feature/response-size-manager
@@ -64,15 +64,15 @@ git branch -d feature/response-size-manager
 **Step 1: Check Current State**
 
 ```bash
-# Ensure you're on master
+# Ensure you're on main
 git branch  # Current branch shown with *
 
-# Ensure master is clean
+# Ensure main is clean
 git status
 # Output should be: "nothing to commit, working tree clean"
 
-# Ensure master is up to date (if you have remote)
-git pull origin master
+# Ensure main is up to date (if you have remote)
+git pull origin main
 ```
 
 **Step 2: Create Feature Branch**
@@ -84,7 +84,7 @@ git checkout -b feature/response-size-manager
 # Verify branch created
 git branch
 # Output:
-#   master
+#   main
 # * feature/response-size-manager
 ```
 
@@ -128,33 +128,33 @@ git commit -m "docs: document response size API [Checkpoint 1A.8]"
 
 ```bash
 # See commits on feature branch
-git log --oneline master..HEAD
+git log --oneline main..HEAD
 
-# See what's different from master
-git diff master
+# See what's different from main
+git diff main
 
 # Check how many commits ahead
-git rev-list --count master..HEAD
+git rev-list --count main..HEAD
 ```
 
 **Update from Master (if needed)**
 
-If master changes while you're working on feature branch:
+If main changes while you're working on feature branch:
 
 ```bash
 # Save your work first
 git status  # Ensure clean or commit changes
 
-# Get latest master
-git checkout master
+# Get latest main
+git checkout main
 git pull
 
 # Go back to feature branch and rebase
 git checkout feature/response-size-manager
-git rebase master
+git rebase main
 
-# Or merge master into feature (alternative)
-git merge master
+# Or merge main into feature (alternative)
+git merge main
 ```
 
 ### Phase 3: Completing a Workstream
@@ -200,14 +200,14 @@ git commit -m "chore: mark Workstream 1A complete"
 **Step 3: Merge to Master**
 
 ```bash
-# Switch to master
-git checkout master
+# Switch to main
+git checkout main
 
-# Ensure master is clean
+# Ensure main is clean
 git status
 
 # Pull latest (if you have remote)
-git pull origin master
+git pull origin main
 
 # Merge feature branch (fast-forward if possible)
 git merge feature/response-size-manager
@@ -250,7 +250,7 @@ Complete implementation of response size management system:
 # Check git log
 git log --oneline -5
 
-# Ensure tests still pass on master
+# Ensure tests still pass on main
 npm test
 
 # Check status
@@ -260,8 +260,8 @@ git status  # Should be clean
 **Step 5: Push to Remote (if applicable)**
 
 ```bash
-# Push master
-git push origin master
+# Push main
+git push origin main
 
 # If you pushed feature branch earlier, delete remote branch
 git push origin --delete feature/response-size-manager
@@ -275,7 +275,7 @@ git branch -d feature/response-size-manager
 
 # Verify deletion
 git branch
-# Should only show master (and any other active branches)
+# Should only show main (and any other active branches)
 ```
 
 **Step 7: Update Progress Tracking**
@@ -287,7 +287,7 @@ Update `.claude-code/PROGRESS.md`:
 
 ### Workstream 1A: Response Size Management ✅
 **Status**: Completed
-**Branch**: feature/response-size-manager (merged to master)
+**Branch**: feature/response-size-manager (merged to main)
 **Commits**: 15 commits
 **Completed**: 2025-10-25
 
@@ -300,14 +300,14 @@ Update `.claude-code/PROGRESS.md`:
 ```bash
 git add .claude-code/PROGRESS.md
 git commit -m "chore: update progress - Workstream 1A complete"
-git push origin master
+git push origin main
 ```
 
 ---
 
 ## Merge Checklist
 
-Use this checklist before merging any feature branch to master:
+Use this checklist before merging any feature branch to main:
 
 ```
 Pre-Merge Checklist for [workstream name]
@@ -318,14 +318,14 @@ Pre-Merge Checklist for [workstream name]
 □ Build succeeds (npm run build)
 □ Documentation updated
 □ Checkpoint marked complete in .claude-code/CHECKPOINT.md
-□ Feature branch is up to date with master
+□ Feature branch is up to date with main
 
 Merge Process:
-□ Switched to master (git checkout master)
-□ Pulled latest master (git pull)
+□ Switched to main (git checkout main)
+□ Pulled latest main (git pull)
 □ Merged feature branch (git merge feature/...)
-□ Verified tests still pass on master
-□ Pushed to remote (git push origin master)
+□ Verified tests still pass on main
+□ Pushed to remote (git push origin main)
 □ Deleted feature branch (git branch -d feature/...)
 □ Updated .claude-code/PROGRESS.md
 □ Ready to start next workstream
@@ -343,7 +343,7 @@ Merge Process:
 I'm starting a new workstream.
 
 Context:
-- Current branch: master
+- Current branch: main
 - Workstream: 1A - Response Size Manager
 - Checkpoint: .claude-code/checkpoints/checkpoint-1a.md
 
@@ -360,7 +360,7 @@ Please start by creating the feature branch and reading the checkpoint.
 #### Completing a Workstream
 
 ```
-I'm ready to merge this workstream to master.
+I'm ready to merge this workstream to main.
 
 Context:
 - Current branch: feature/response-size-manager
@@ -375,9 +375,9 @@ Pre-Merge Checklist:
 5. Update .claude-code/CHECKPOINT.md (mark complete)
 
 Then guide me through merge process:
-1. Switch to master
+1. Switch to main
 2. Merge feature branch
-3. Verify tests on master
+3. Verify tests on main
 4. Clean up feature branch
 5. Update progress tracking
 
@@ -387,15 +387,15 @@ Please start with the pre-merge checklist.
 #### Starting Next Workstream After Merge
 
 ```
-I just completed Workstream 1A and merged to master.
+I just completed Workstream 1A and merged to main.
 
 Context:
-- Current branch: master (feature/response-size-manager deleted)
+- Current branch: main (feature/response-size-manager deleted)
 - Completed: Workstream 1A
 - Next: Workstream 1B - Pattern Learning System
 
 Tasks:
-1. Verify we're on clean master
+1. Verify we're on clean main
 2. Create new feature branch: git checkout -b feature/pattern-learning
 3. Read checkpoint: .claude-code/checkpoints/checkpoint-1b.md
 4. Create development plan
@@ -419,12 +419,12 @@ Report results before we merge.
 
 **Execute Merge:**
 ```
-Execute merge to master:
-1. git checkout master
-2. git pull origin master
+Execute merge to main:
+1. git checkout main
+2. git pull origin main
 3. git merge feature/response-size-manager
-4. npm test (verify on master)
-5. git push origin master
+4. npm test (verify on main)
+5. git push origin main
 6. git branch -d feature/response-size-manager
 
 Execute steps sequentially, stop if any fail.
@@ -433,7 +433,7 @@ Execute steps sequentially, stop if any fail.
 **Verify Clean State:**
 ```
 Verify clean state after merge:
-1. git branch (should show only master)
+1. git branch (should show only main)
 2. git status (should be clean)
 3. git log --oneline -3 (show recent commits)
 4. npm test (verify tests pass)
@@ -449,7 +449,7 @@ Report status.
 
 **Symptom:**
 ```bash
-git checkout master
+git checkout main
 git merge feature/response-size-manager
 # Tests fail after merge
 ```
@@ -469,7 +469,7 @@ git add .
 git commit -m "fix: resolve test failures before merge"
 
 # Try merge again
-git checkout master
+git checkout main
 git merge feature/response-size-manager
 npm test  # Should pass now
 ```
@@ -491,8 +491,8 @@ git status
 code src/file.ts
 
 # Look for conflict markers:
-# <<<<<<< HEAD (master)
-# [master version]
+# <<<<<<< HEAD (main)
+# [main version]
 # =======
 # [feature branch version]
 # >>>>>>> feature/response-size-manager
@@ -537,7 +537,7 @@ git checkout feature/response-size-manager
 # ...
 
 # Merge again when ready
-git checkout master
+git checkout main
 git merge feature/response-size-manager
 ```
 
@@ -576,14 +576,14 @@ git push origin --delete feature/old-branch
 ```bash
 # Option 1: Rebase (cleaner history)
 git checkout feature/my-feature
-git rebase master
+git rebase main
 # Resolve conflicts if any
 git add .
 git rebase --continue
 
 # Option 2: Merge (preserves history)
 git checkout feature/my-feature
-git merge master
+git merge main
 # Resolve conflicts if any
 git add .
 git commit
@@ -601,13 +601,13 @@ git commit
 - ✅ Commit frequently on feature branch
 - ✅ Delete feature branch after merge
 - ✅ Update progress tracking after merge
-- ✅ Verify tests pass on master after merge
+- ✅ Verify tests pass on main after merge
 
 ### DON'T ❌
 
 - ❌ Merge without running tests
 - ❌ Leave feature branches undeleted
-- ❌ Work directly on master
+- ❌ Work directly on main
 - ❌ Merge incomplete work
 - ❌ Skip linting before merge
 - ❌ Forget to update progress tracking
@@ -638,8 +638,8 @@ git commit
 ```bash
 # === Starting Workstream ===
 
-# Verify clean master
-git checkout master
+# Verify clean main
+git checkout main
 git status  # Clean
 git pull    # Up to date
 
@@ -656,7 +656,7 @@ code .
 # === After 3 days of development ===
 
 # Check current state
-git log --oneline master..HEAD
+git log --oneline main..HEAD
 # Shows 15 commits
 
 # === Ready to Merge ===
@@ -679,21 +679,21 @@ code .claude-code/CHECKPOINT.md
 git add .claude-code/CHECKPOINT.md
 git commit -m "chore: mark Workstream 1A complete"
 
-# Switch to master
-git checkout master
+# Switch to main
+git checkout main
 
 # Pull latest
-git pull origin master  # Up to date
+git pull origin main  # Up to date
 
 # Merge feature
 git merge feature/response-size-manager
 # Fast-forward merge, 16 commits
 
-# Verify tests on master
+# Verify tests on main
 npm test  # All pass ✅
 
 # Push to remote
-git push origin master
+git push origin main
 
 # Delete feature branch
 git branch -d feature/response-size-manager
@@ -703,10 +703,10 @@ code .claude-code/PROGRESS.md
 # Mark 1A complete, set 1B in progress
 git add .claude-code/PROGRESS.md
 git commit -m "chore: update progress - Workstream 1A complete"
-git push origin master
+git push origin main
 
 # Verify clean state
-git branch  # Only master
+git branch  # Only main
 git status  # Clean
 git log --oneline -3  # Shows recent commits
 
@@ -734,15 +734,15 @@ git checkout -b feature/pattern-learning
    - Documentation updated
 
 3. **Merge Process**
-   - Switch to master
+   - Switch to main
    - Pull latest
    - Merge feature branch
-   - Verify tests on master
+   - Verify tests on main
    - Push to remote
    - Delete feature branch
 
 4. **No Pull Requests Needed**
-   - Solo development = direct merge to master
+   - Solo development = direct merge to main
    - Run tests locally instead of CI
    - Manual verification replaces code review
 
@@ -764,10 +764,10 @@ git add . && git commit -m "feat: ... [Checkpoint X]"
 npm test && npm run lint && npm run build
 
 # Merge
-git checkout master
+git checkout main
 git merge feature/[name]
 npm test
-git push origin master
+git push origin main
 git branch -d feature/[name]
 ```
 

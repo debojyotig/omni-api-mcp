@@ -124,7 +124,7 @@ Development guides and best practices used by both projects.
 
 **Relevant to**: Both projects (same git workflow)
 
-**Usage**: Read this before starting each new workstream and when ready to merge to master. Explains how to merge feature branches without pull requests since you're the only developer.
+**Usage**: Read this before starting each new workstream and when ready to merge to main. Explains how to merge feature branches without pull requests since you're the only developer.
 
 ---
 
