@@ -1,0 +1,117 @@
+# DataDog Service Metadata
+# This file contains core service configuration and authentication details
+
+service:
+  id: datadog
+  name: DataDog
+  description: Cloud monitoring and analytics platform for infrastructure, applications, and logs
+  documentation: https://docs.datadoghq.com/api/
+  provider: DataDog, Inc.
+
+  versions:
+    - v1
+    - v2
+
+  authentication:
+    type: headers
+    description: DataDog uses API and Application keys passed as HTTP headers
+
+    required:
+      - name: DD-API-KEY
+        description: API key for authentication - required for all requests
+        env_var: DATADOG_API_KEY
+        where_to_find: https://app.datadoghq.com/organization-settings/api-keys
+
+      - name: DD-APPLICATION-KEY
+        description: Application key - required for read operations
+        env_var: DATADOG_APP_KEY
+        where_to_find: https://app.datadoghq.com/organization-settings/application-keys
+
+    optional:
+      - name: Content-Type
+        default: application/json
+        description: Request content type
+
+  rate_limiting:
+    default_limit: 300
+    window: 3600
+    unit: requests per hour
+
+    headers:
+      limit: X-RateLimit-Limit
+      remaining: X-RateLimit-Remaining
+      reset: X-RateLimit-Reset
+
+    best_practices:
+      - Implement exponential backoff with jitter for 429 errors
+      - Cache frequently accessed data
+      - Batch operations when possible
+      - Use webhooks instead of polling for real-time data
+
+  base_urls:
+    us1: https://api.datadoghq.com
+    us3: https://api.us3.datadoghq.com
+    us5: https://api.us5.datadoghq.com
+    eu1: https://api.datadoghq.eu
+    ap1: https://api.ap1.datadoghq.com
+    gov: https://api.ddog-gov.com
+
+  default_region: us1
+
+  categories:
+    - metrics
+    - apm
+    - logs
+    - dashboards
+    - monitors
+    - events
+    - synthetics
+    - rum
+
+  data_retention:
+    metrics: 15 months
+    traces: based on retention filters
+    logs: based on index configuration
+
+  tagging_best_practices:
+    recommended_tags:
+      - env (environment)
+      - service
+      - version
+      - region
+      - team
+      - cost-center
+
+    avoid_high_cardinality:
+      - user_id
+      - request_id
+      - timestamp
+      - session_id
+
+    tag_format:
+      syntax: key:value
+      example: env:production
+      case_sensitive: true
+
+  common_errors:
+    - code: 400
+      name: Bad Request
+      description: Invalid parameters or request format
+
+    - code: 401
+      name: Unauthorized
+      description: Invalid or missing API key
+
+    - code: 403
+      name: Forbidden
+      description: Insufficient permissions for operation
+
+    - code: 429
+      name: Too Many Requests
+      description: Rate limit exceeded
+      action: Implement exponential backoff
+
+    - code: 500
+      name: Internal Server Error
+      description: Server-side error
+      action: Retry with backoff

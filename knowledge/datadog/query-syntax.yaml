@@ -1,0 +1,478 @@
+# DataDog Query Syntax Rules
+# Comprehensive query language specifications for different data types
+
+query_languages:
+  # ==========================================================================
+  # METRICS QUERY LANGUAGE
+  # ==========================================================================
+
+  metrics:
+    name: DataDog Metrics Query Language
+    description: Query language for metrics with tags, aggregations, and functions
+    documentation: https://docs.datadoghq.com/dashboards/querying/
+
+    basic_syntax:
+      format: "aggregation:metric_name{tag_filters}[.rollup(method, time)]"
+      example: "avg:system.cpu.user{env:prod,service:api}"
+
+    aggregation_functions:
+      - name: avg
+        description: Average value over time and space
+        example: "avg:system.cpu.user{*}"
+
+      - name: sum
+        description: Sum of all values
+        example: "sum:custom.requests{service:api}"
+
+      - name: max
+        description: Maximum value
+        example: "max:system.memory.used{*}"
+
+      - name: min
+        description: Minimum value
+        example: "min:system.disk.free{*}"
+
+      - name: count
+        description: Count of data points
+        example: "count:custom.events{*}"
+
+      - name: median
+        description: Median value (50th percentile)
+        example: "median:system.load.1{*}"
+
+      - name: p50
+        description: 50th percentile
+        example: "p50:trace.request.duration{*}"
+
+      - name: p75
+        description: 75th percentile
+        example: "p75:trace.request.duration{*}"
+
+      - name: p90
+        description: 90th percentile
+        example: "p90:trace.request.duration{*}"
+
+      - name: p95
+        description: 95th percentile
+        example: "p95:trace.request.duration{*}"
+
+      - name: p99
+        description: 99th percentile
+        example: "p99:trace.request.duration{*}"
+
+    tag_filtering:
+      syntax: "{tag_key:tag_value,tag_key2:tag_value2}"
+      description: Filter metrics by tags
+
+      basic_operators:
+        - operator: ","
+          name: AND (implicit)
+          description: Comma-separated tags are ANDed together
+          example: "{env:prod,service:api}"
+
+        - operator: " OR "
+          name: OR
+          description: Match any of the specified tags
+          functional: true
+          example: "{env:prod OR env:staging}"
+
+        - operator: NOT
+          name: NOT
+          description: Exclude specific tag values
+          functional: true
+          example: "{host:* NOT host:excluded}"
+
+        - operator: IN
+          name: IN
+          description: Match any value in a list
+          syntax: "tag IN (value1, value2, value3)"
+          example: "{region IN (us-east-1, us-west-2)}"
+
+        - operator: NOT IN
+          name: NOT IN
+          description: Exclude values in a list
+          syntax: "tag NOT IN (value1, value2)"
+          example: "{env NOT IN (dev, test)}"
+
+      wildcards:
+        - pattern: "*"
+          description: Matches zero or more characters
+          position: [prefix, suffix, substring]
+          examples:
+            - pattern: "host:web-*"
+              matches: ["web-01", "web-02", "web-prod"]
+              description: Prefix wildcard
+
+            - pattern: "device:/dev/sda*"
+              matches: ["/dev/sda1", "/dev/sda2", "/dev/sda3"]
+              description: Suffix wildcard
+
+            - pattern: "service:*payment*"
+              matches: ["payment-api", "my-payment-service"]
+              description: Substring wildcard
+
+        - pattern: "?"
+          description: Matches exactly one character
+          examples:
+            - pattern: "host:web-0?"
+              matches: ["web-01", "web-02", "web-09"]
+              does_not_match: ["web-010", "web-1"]
+
+      grouping:
+        enabled: true
+        syntax: Use parentheses to group conditions
+        example: "(env:prod AND service:api) OR (env:staging AND service:web)"
+
+      special_cases:
+        - case: Match all
+          syntax: "{*}"
+          description: Include all tag values (no filtering)
+
+        - case: Empty tag value
+          syntax: "{tag:}"
+          description: Match empty or missing tag
+
+    arithmetic_operations:
+      - operator: "+"
+        description: Addition
+        example: "avg:metric1{*} + avg:metric2{*}"
+
+      - operator: "-"
+        description: Subtraction
+        example: "avg:total{*} - avg:used{*}"
+
+      - operator: "*"
+        description: Multiplication
+        example: "avg:price{*} * avg:quantity{*}"
+
+      - operator: "/"
+        description: Division
+        example: "sum:errors{*} / sum:requests{*} * 100"
+
+    functions:
+      - name: abs
+        description: Absolute value
+        example: "abs(avg:temperature.delta{*})"
+
+      - name: log10
+        description: Base-10 logarithm
+        example: "log10(avg:large.metric{*})"
+
+      - name: cumsum
+        description: Cumulative sum
+        example: "cumsum(sum:requests{*})"
+
+      - name: derivative
+        description: Rate of change
+        example: "derivative(avg:counter.metric{*})"
+
+      - name: diff
+        description: Difference between consecutive values
+        example: "diff(avg:metric{*})"
+
+      - name: ewma_
+        description: Exponentially weighted moving average
+        parameters: [span]
+        example: "ewma_20(avg:metric{*})"
+
+      - name: exclude_null
+        description: Remove null values
+        example: "exclude_null(avg:sparse.metric{*})"
+
+    rollup:
+      syntax: ".rollup(method, time)"
+      description: Control how data is aggregated over time
+
+      methods:
+        - avg
+        - sum
+        - max
+        - min
+        - count
+
+      time_format: Seconds
+      example: "avg:system.cpu.user{*}.rollup(avg, 60)"
+
+    constraints:
+      - Cannot mix symbolic operators (!, ,) with functional operators (NOT, AND, OR, IN)
+      - Tag keys and values are case-sensitive
+      - Wildcard patterns cannot be used in tag keys, only values
+      - Maximum query length varies by endpoint
+
+  # ==========================================================================
+  # APM TRACE QUERY LANGUAGE
+  # ==========================================================================
+
+  apm_traces:
+    name: APM Trace Query Syntax
+    description: Query language for filtering APM traces and spans
+    documentation: https://docs.datadoghq.com/tracing/trace_explorer/query_syntax/
+
+    basic_syntax:
+      format: "attribute:value [attribute2:value2] [@custom.attribute:value]"
+      example: "service:web-api env:production @http.status_code:500"
+
+    reserved_attributes:
+      description: Reserved attributes can be used without @ prefix
+
+      - name: service
+        description: Name of the service
+        type: string
+        requires_prefix: false
+        example: "service:web-store"
+
+      - name: resource_name
+        description: Name of the resource or endpoint
+        type: string
+        requires_prefix: false
+        example: "resource_name:/api/users"
+
+      - name: operation_name
+        description: Type of operation
+        type: string
+        requires_prefix: false
+        example: "operation_name:http.request"
+
+      - name: env
+        description: Environment name
+        type: string
+        requires_prefix: false
+        example: "env:production"
+
+      - name: status
+        description: Span status
+        type: enum
+        requires_prefix: false
+        values: [ok, error, warning]
+        example: "status:error"
+
+      - name: trace_id
+        description: Trace identifier
+        type: string
+        requires_prefix: false
+        example: "trace_id:1234567890abcdef"
+
+      - name: span_id
+        description: Span identifier
+        type: string
+        requires_prefix: false
+        example: "span_id:abcdef123456"
+
+    custom_attributes:
+      prefix: "@"
+      description: Custom span attributes must be prefixed with @
+      case_sensitive: true
+
+      http_attributes:
+        - attribute: "@http.status_code"
+          description: HTTP response status code
+          type: number
+          example: "@http.status_code:200"
+
+        - attribute: "@http.method"
+          description: HTTP request method
+          type: string
+          example: "@http.method:POST"
+
+        - attribute: "@http.url"
+          description: Full request URL
+          type: string
+          example: "@http.url:https://api.example.com/users"
+
+        - attribute: "@http.response_time"
+          description: Response time in milliseconds
+          type: number
+          example: "@http.response_time:>1000"
+
+      database_attributes:
+        - attribute: "@peer.db.name"
+          description: Database name
+          type: string
+          example: "@peer.db.name:users"
+
+        - attribute: "@peer.db.system"
+          description: Database system (postgres, mysql, etc.)
+          type: string
+          example: "@peer.db.system:postgres"
+
+        - attribute: "@peer.db.statement"
+          description: Database query statement
+          type: string
+          example: "@peer.db.statement:*SELECT*"
+
+      performance_attributes:
+        - attribute: "@duration"
+          description: Span duration in nanoseconds
+          type: number
+          example: "@duration:>1000000000"
+
+        - attribute: "@error.message"
+          description: Error message
+          type: string
+          example: "@error.message:*timeout*"
+
+        - attribute: "@error.type"
+          description: Error type or exception class
+          type: string
+          example: "@error.type:TimeoutError"
+
+      user_attributes:
+        - attribute: "@user.id"
+          description: User identifier
+          type: string
+          example: "@user.id:12345"
+
+        - attribute: "@user.tier"
+          description: User tier or plan
+          type: string
+          example: "@user.tier:premium"
+
+    comparison_operators:
+      - operator: ":"
+        name: Equal / Contains
+        description: Exact match for tags, contains for text
+        example: "service:api"
+
+      - operator: ":>"
+        name: Greater than
+        description: Numeric comparison
+        example: "@http.response_time:>500"
+
+      - operator: ":<"
+        name: Less than
+        description: Numeric comparison
+        example: "@user.age:<18"
+
+      - operator: ":>="
+        name: Greater than or equal
+        description: Numeric comparison
+        example: "@http.status_code:>=400"
+
+      - operator: ":<="
+        name: Less than or equal
+        description: Numeric comparison
+        example: "@duration:<=1000"
+
+      - operator: ":!="
+        name: Not equal
+        description: Exclusion
+        example: "@http.method:!=GET"
+
+    text_search:
+      wildcards:
+        - pattern: "*"
+          description: Zero or more characters
+          example: "@error.message:*timeout*"
+
+        - pattern: "?"
+          description: Exactly one character
+          example: "service:web-?"
+
+      case_sensitivity: true
+
+    boolean_operators:
+      - operator: AND
+        implicit: true
+        description: Space-separated terms are implicitly ANDed
+        example: "service:api env:prod"
+        explicit_example: "service:api AND env:prod"
+
+      - operator: OR
+        implicit: false
+        description: Match any of the conditions
+        example: "service:api OR service:web"
+
+      - operator: NOT
+        implicit: false
+        description: Exclude matching conditions
+        example: "service:api NOT @http.status_code:200"
+
+      - operator: "-"
+        name: Exclusion (shorthand)
+        description: Shorthand for NOT
+        example: "service:api -@http.status_code:200"
+
+    grouping:
+      enabled: true
+      syntax: Use parentheses to group complex conditions
+      examples:
+        - query: "(service:api AND env:prod) OR (service:web AND status:error)"
+          description: Production API requests OR web service errors
+
+        - query: "service:payment @duration:>1000 -(status:ok)"
+          description: Slow payment requests that are not OK status
+
+    range_queries:
+      numeric:
+        syntax: "attribute:[min TO max]"
+        example: "@http.status_code:[400 TO 599]"
+        description: Range of values (inclusive)
+
+      time_based:
+        relative:
+          - "now"
+          - "now-5m"
+          - "now-15m"
+          - "now-1h"
+          - "now-4h"
+          - "now-1d"
+          - "now-7d"
+
+        absolute:
+          format: UNIX timestamp in milliseconds
+          example: 1636625471000
+
+    facets:
+      description: Indexed attributes for fast filtering
+      examples:
+        - service
+        - env
+        - resource_name
+        - "@http.status_code"
+        - "@peer.db.name"
+
+  # ==========================================================================
+  # LOGS QUERY LANGUAGE
+  # ==========================================================================
+
+  logs:
+    name: Log Search Syntax
+    description: Query language for searching and filtering logs
+    documentation: https://docs.datadoghq.com/logs/explorer/search_syntax/
+
+    basic_syntax:
+      format: "attribute:value [attribute2:value2]"
+      example: "service:web-api status:error"
+
+    reserved_attributes:
+      - name: source
+        description: Log source (nginx, postgres, etc.)
+        example: "source:nginx"
+
+      - name: service
+        description: Service name
+        example: "service:web-api"
+
+      - name: status
+        description: Log status level
+        values: [debug, info, notice, warning, error, critical, alert, emergency]
+        example: "status:error"
+
+      - name: host
+        description: Hostname
+        example: "host:web-01"
+
+      - name: message
+        description: Log message content
+        example: "message:*timeout*"
+
+    operators:
+      boolean: Same as APM traces (AND, OR, NOT, -)
+      comparison: Same as APM traces (:, :>, :<, :>=, :<=, :!=)
+      wildcards: Same as APM traces (*, ?)
+
+constraints:
+  max_query_length: 10000
+  max_filters_per_query: 100
+  tag_key_max_length: 200
+  tag_value_max_length: 200

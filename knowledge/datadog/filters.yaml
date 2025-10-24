@@ -1,0 +1,473 @@
+# DataDog Filter Patterns
+# Pre-built filter patterns for common use cases
+
+filter_patterns:
+  # ==========================================================================
+  # BASIC FILTERS
+  # ==========================================================================
+
+  by_service:
+    category: basic
+    description: Filter by service name
+    syntax: "service:{service_name}"
+    applies_to: [apm, logs, metrics]
+
+    examples:
+      - query: "service:web-api"
+        description: All data from web-api service
+
+      - query: "service:checkout-*"
+        description: All services starting with checkout-
+
+      - query: "service:(api OR web)"
+        description: Either api or web service
+
+  by_environment:
+    category: basic
+    description: Filter by environment
+    syntax: "env:{environment}"
+    applies_to: [apm, logs, metrics]
+
+    examples:
+      - query: "env:production"
+        description: Production environment only
+
+      - query: "env:(production OR staging)"
+        description: Production or staging environments
+
+      - query: "env:* NOT env:dev"
+        description: All environments except dev
+
+  by_resource:
+    category: basic
+    description: Filter by resource/endpoint
+    syntax: "resource_name:{resource}"
+    applies_to: [apm]
+
+    examples:
+      - query: "resource_name:/api/users"
+        description: Specific endpoint
+
+      - query: "resource_name:/api/*"
+        description: All API endpoints
+
+      - query: "resource_name:*graphql*"
+        description: All GraphQL endpoints
+
+  by_operation:
+    category: basic
+    description: Filter by operation type
+    syntax: "operation_name:{operation}"
+    applies_to: [apm]
+
+    examples:
+      - query: "operation_name:http.request"
+        description: HTTP requests
+
+      - query: "operation_name:redis.command"
+        description: Redis operations
+
+      - query: "operation_name:postgres.query"
+        description: PostgreSQL queries
+
+  # ==========================================================================
+  # HTTP FILTERS
+  # ==========================================================================
+
+  by_http_status:
+    category: http
+    description: Filter by HTTP status code
+    syntax: "@http.status_code:{operator}{value}"
+    applies_to: [apm, logs]
+
+    examples:
+      - query: "@http.status_code:200"
+        description: Only successful requests
+        use_case: Monitor successful API calls
+
+      - query: "@http.status_code:>=400"
+        description: All client and server errors
+        use_case: Error monitoring
+
+      - query: "@http.status_code:[500 TO 599]"
+        description: Server errors only (5xx)
+        use_case: Server-side error tracking
+
+      - query: "@http.status_code:[400 TO 499]"
+        description: Client errors only (4xx)
+        use_case: Client-side error tracking
+
+      - query: "@http.status_code:(404 OR 500)"
+        description: Not found or internal server errors
+        use_case: Critical error monitoring
+
+  by_http_method:
+    category: http
+    description: Filter by HTTP request method
+    syntax: "@http.method:{method}"
+    applies_to: [apm, logs]
+
+    examples:
+      - query: "@http.method:POST"
+        description: POST requests only
+
+      - query: "@http.method:(POST OR PUT OR PATCH)"
+        description: All write operations
+
+      - query: "@http.method:GET"
+        description: Read operations only
+
+  by_http_url:
+    category: http
+    description: Filter by URL pattern
+    syntax: "@http.url:{pattern}"
+    applies_to: [apm, logs]
+
+    examples:
+      - query: "@http.url:*/api/v2/*"
+        description: All v2 API endpoints
+
+      - query: "@http.url:https://*.example.com/*"
+        description: Specific domain
+
+  # ==========================================================================
+  # ERROR FILTERS
+  # ==========================================================================
+
+  by_error_status:
+    category: error
+    description: Filter by error status
+    syntax: "status:error"
+    applies_to: [apm, logs]
+
+    examples:
+      - query: "status:error"
+        description: All error spans
+
+      - query: "service:api status:error"
+        description: Errors from api service only
+
+      - query: "env:production status:error"
+        description: Production errors only
+
+  by_error_type:
+    category: error
+    description: Filter by error type/class
+    syntax: "@error.type:{error_class}"
+    applies_to: [apm, logs]
+
+    examples:
+      - query: "@error.type:TimeoutError"
+        description: Timeout errors
+
+      - query: "@error.type:*Exception"
+        description: All exception types
+
+      - query: "@error.type:(NullPointerException OR IndexOutOfBoundsException)"
+        description: Specific Java exceptions
+
+  by_error_message:
+    category: error
+    description: Filter by error message content
+    syntax: "@error.message:{pattern}"
+    applies_to: [apm, logs]
+
+    examples:
+      - query: "@error.message:*timeout*"
+        description: Errors containing "timeout"
+
+      - query: "@error.message:*database connection*"
+        description: Database connection errors
+
+      - query: "@error.message:*rate limit*"
+        description: Rate limiting errors
+
+  # ==========================================================================
+  # PERFORMANCE FILTERS
+  # ==========================================================================
+
+  by_latency:
+    category: performance
+    description: Filter by request latency/duration
+    syntax: "@duration:{operator}{value_ns}"
+    applies_to: [apm]
+    note: Duration is in nanoseconds (1 second = 1,000,000,000 ns)
+
+    examples:
+      - query: "@duration:>1000000000"
+        description: Requests over 1 second
+        use_case: Identify slow requests
+
+      - query: "@duration:<100000000"
+        description: Fast requests under 100ms
+        use_case: Performance baseline
+
+      - query: "@duration:[500000000 TO 2000000000]"
+        description: Requests between 500ms and 2s
+        use_case: Moderate latency monitoring
+
+      - query: "@duration:>5000000000"
+        description: Very slow requests over 5 seconds
+        use_case: Critical performance issues
+
+  by_response_time:
+    category: performance
+    description: Filter by HTTP response time
+    syntax: "@http.response_time:{operator}{value_ms}"
+    applies_to: [apm]
+    note: Response time typically in milliseconds
+
+    examples:
+      - query: "@http.response_time:>1000"
+        description: Responses over 1 second
+
+      - query: "@http.response_time:<100"
+        description: Fast responses under 100ms
+
+  # ==========================================================================
+  # DATABASE FILTERS
+  # ==========================================================================
+
+  by_database_system:
+    category: database
+    description: Filter by database type
+    syntax: "@peer.db.system:{database}"
+    applies_to: [apm]
+
+    examples:
+      - query: "@peer.db.system:postgres"
+        description: PostgreSQL queries
+
+      - query: "@peer.db.system:mysql"
+        description: MySQL queries
+
+      - query: "@peer.db.system:mongodb"
+        description: MongoDB operations
+
+      - query: "@peer.db.system:redis"
+        description: Redis commands
+
+      - query: "@peer.db.system:(postgres OR mysql)"
+        description: SQL databases only
+
+  by_database_name:
+    category: database
+    description: Filter by database name
+    syntax: "@peer.db.name:{database}"
+    applies_to: [apm]
+
+    examples:
+      - query: "@peer.db.name:users"
+        description: Queries to users database
+
+      - query: "@peer.db.name:*analytics*"
+        description: Analytics-related databases
+
+  by_database_operation:
+    category: database
+    description: Filter by database statement
+    syntax: "@peer.db.statement:{pattern}"
+    applies_to: [apm]
+
+    examples:
+      - query: "@peer.db.statement:*SELECT*"
+        description: SELECT queries
+
+      - query: "@peer.db.statement:*UPDATE*"
+        description: UPDATE statements
+
+      - query: "@peer.db.statement:*DELETE*"
+        description: DELETE operations
+
+  slow_database_queries:
+    category: database
+    description: Identify slow database operations
+    applies_to: [apm]
+
+    examples:
+      - query: "@peer.db.system:postgres @duration:>1000000000"
+        description: Slow PostgreSQL queries (>1s)
+
+      - query: "operation_name:postgres.query @duration:>2000000000"
+        description: Very slow PostgreSQL queries (>2s)
+
+  # ==========================================================================
+  # USER / CUSTOMER FILTERS
+  # ==========================================================================
+
+  by_user_tier:
+    category: user
+    description: Filter by user tier/plan
+    syntax: "@user.tier:{tier}"
+    applies_to: [apm, logs]
+
+    examples:
+      - query: "@user.tier:premium"
+        description: Premium users only
+
+      - query: "@user.tier:(enterprise OR premium)"
+        description: High-tier users
+
+  by_user_id:
+    category: user
+    description: Filter by specific user
+    syntax: "@user.id:{user_id}"
+    applies_to: [apm, logs]
+    warning: High cardinality - use sparingly
+
+    examples:
+      - query: "@user.id:12345"
+        description: Specific user's requests
+
+  # ==========================================================================
+  # INFRASTRUCTURE FILTERS
+  # ==========================================================================
+
+  by_host:
+    category: infrastructure
+    description: Filter by hostname
+    syntax: "host:{hostname}"
+    applies_to: [metrics, apm, logs]
+
+    examples:
+      - query: "host:web-01"
+        description: Specific host
+
+      - query: "host:web-*"
+        description: All web servers
+
+      - query: "host:* NOT host:*test*"
+        description: Exclude test hosts
+
+  by_region:
+    category: infrastructure
+    description: Filter by geographic region
+    syntax: "region:{region}"
+    applies_to: [metrics, apm, logs]
+
+    examples:
+      - query: "region:us-east-1"
+        description: US East region
+
+      - query: "region:us-*"
+        description: All US regions
+
+      - query: "region IN (us-east-1, us-west-2, eu-west-1)"
+        description: Specific regions
+
+  by_availability_zone:
+    category: infrastructure
+    description: Filter by availability zone
+    syntax: "availability-zone:{zone}"
+    applies_to: [metrics, apm, logs]
+
+    examples:
+      - query: "availability-zone:us-east-1a"
+        description: Specific AZ
+
+  # ==========================================================================
+  # COMBINED / ADVANCED FILTERS
+  # ==========================================================================
+
+  api_errors_in_production:
+    category: combined
+    description: Monitor API errors in production
+    applies_to: [apm]
+
+    examples:
+      - query: "service:api env:production @http.status_code:>=500"
+        description: Production API server errors
+        use_case: Critical error monitoring
+
+      - query: "service:api env:production status:error @http.method:POST"
+        description: Failed POST requests in production
+        use_case: Write operation failures
+
+  slow_requests_with_errors:
+    category: combined
+    description: Slow requests that resulted in errors
+    applies_to: [apm]
+
+    examples:
+      - query: "service:checkout @duration:>2000000000 status:error"
+        description: Slow checkout requests that failed
+        use_case: Performance and reliability issues
+
+      - query: "@http.status_code:>=500 @duration:>1000000000"
+        description: Slow server errors
+        use_case: Identify timeout-related failures
+
+  database_performance_issues:
+    category: combined
+    description: Database performance problems
+    applies_to: [apm]
+
+    examples:
+      - query: "@peer.db.system:postgres @duration:>2000000000 env:production"
+        description: Slow PostgreSQL queries in production
+        use_case: Database optimization
+
+      - query: "operation_name:postgres.query status:error"
+        description: Failed database queries
+        use_case: Database reliability
+
+  payment_processing_monitoring:
+    category: combined
+    description: Monitor payment processing
+    applies_to: [apm]
+
+    examples:
+      - query: "service:payment env:production (@http.status_code:>=400 OR status:error)"
+        description: Payment failures
+        use_case: Critical business monitoring
+
+      - query: "service:payment @duration:>3000000000 @user.tier:premium"
+        description: Slow payments for premium users
+        use_case: Premium customer experience
+
+  cross_service_errors:
+    category: combined
+    description: Errors across multiple services
+    applies_to: [apm]
+
+    examples:
+      - query: "(service:api OR service:web) AND env:prod AND status:error"
+        description: Errors in API or web service in production
+        use_case: System-wide error monitoring
+
+      - query: "env:production status:error -service:test-*"
+        description: Production errors excluding test services
+        use_case: Production monitoring
+
+  deployment_monitoring:
+    category: combined
+    description: Monitor during/after deployments
+    applies_to: [apm]
+
+    examples:
+      - query: "service:api env:prod @http.status_code:>=500"
+        description: Monitor error rates during deployment
+        use_case: Deployment validation
+        time_window: "Compare 1h before vs 1h after deployment"
+
+best_practices:
+  - name: Start broad, then narrow
+    description: Begin with service or env, then add more specific filters
+    example: "env:prod → service:api env:prod → service:api env:prod status:error"
+
+  - name: Use time windows effectively
+    description: Limit queries to relevant time ranges
+    suggestion: Use relative time (now-1h) for recent data
+
+  - name: Avoid high-cardinality filters
+    description: Don't use unique identifiers as primary filters
+    avoid: "@user.id:12345 as first filter"
+    prefer: "service:api env:prod @user.id:12345"
+
+  - name: Combine related filters
+    description: Group logically related conditions
+    example: "(@http.status_code:>=500 OR status:error)"
+
+  - name: Use wildcards judiciously
+    description: Wildcards can slow queries
+    prefer: "service:api" over "service:*api*"

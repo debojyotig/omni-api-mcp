@@ -1,0 +1,170 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DataDog Timeseries Query Request",
+  "description": "Request schema for POST /api/v2/query/timeseries endpoint",
+  "type": "object",
+  "required": ["data"],
+  "properties": {
+    "data": {
+      "type": "object",
+      "required": ["type", "attributes"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "timeseries_request",
+          "description": "Must be 'timeseries_request'"
+        },
+        "attributes": {
+          "type": "object",
+          "required": ["from", "to", "queries"],
+          "properties": {
+            "from": {
+              "type": "integer",
+              "description": "Start time as UNIX timestamp in milliseconds",
+              "example": 1636625471000
+            },
+            "to": {
+              "type": "integer",
+              "description": "End time as UNIX timestamp in milliseconds",
+              "example": 1636629071000
+            },
+            "interval": {
+              "type": "integer",
+              "description": "Time interval between data points in milliseconds",
+              "example": 5000,
+              "minimum": 1000
+            },
+            "queries": {
+              "type": "array",
+              "description": "List of queries to execute",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["data_source", "query", "name"],
+                "properties": {
+                  "data_source": {
+                    "type": "string",
+                    "enum": ["metrics", "logs", "rum", "dora"],
+                    "description": "Data source type"
+                  },
+                  "query": {
+                    "type": "string",
+                    "description": "Query string in DataDog query language",
+                    "examples": [
+                      "avg:system.cpu.user{*}",
+                      "avg:system.cpu.user{env:prod,service:api}",
+                      "sum:trace.request.errors{service:api}"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Name/alias for this query, used in formulas",
+                    "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$",
+                    "examples": ["a", "cpu_usage", "error_count"]
+                  }
+                }
+              }
+            },
+            "formulas": {
+              "type": "array",
+              "description": "Formulas to apply to query results",
+              "items": {
+                "type": "object",
+                "required": ["formula"],
+                "properties": {
+                  "formula": {
+                    "type": "string",
+                    "description": "Formula expression referencing query names",
+                    "examples": [
+                      "a",
+                      "a + b",
+                      "(a - b) / b * 100",
+                      "a / 1000000"
+                    ]
+                  },
+                  "alias": {
+                    "type": "string",
+                    "description": "Display name for the formula result"
+                  },
+                  "limit": {
+                    "type": "object",
+                    "description": "Limit the number of results",
+                    "properties": {
+                      "count": {
+                        "type": "integer",
+                        "description": "Maximum number of results to return",
+                        "minimum": 1,
+                        "maximum": 10000
+                      },
+                      "order": {
+                        "type": "string",
+                        "enum": ["asc", "desc"],
+                        "description": "Sort order for results"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "data": {
+        "type": "timeseries_request",
+        "attributes": {
+          "from": 1636625471000,
+          "to": 1636629071000,
+          "interval": 5000,
+          "queries": [
+            {
+              "data_source": "metrics",
+              "query": "avg:system.cpu.user{env:prod}",
+              "name": "cpu_usage"
+            }
+          ],
+          "formulas": [
+            {
+              "formula": "cpu_usage",
+              "limit": {
+                "count": 10,
+                "order": "desc"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "data": {
+        "type": "timeseries_request",
+        "attributes": {
+          "from": 1636625471000,
+          "to": 1636629071000,
+          "interval": 60000,
+          "queries": [
+            {
+              "data_source": "metrics",
+              "query": "sum:trace.request.errors{service:api}",
+              "name": "errors"
+            },
+            {
+              "data_source": "metrics",
+              "query": "sum:trace.request.hits{service:api}",
+              "name": "total"
+            }
+          ],
+          "formulas": [
+            {
+              "formula": "(errors / total) * 100",
+              "alias": "Error Rate %"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

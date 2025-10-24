@@ -1,0 +1,440 @@
+# DataDog API Endpoints
+# Comprehensive list of available API endpoints with specifications
+
+endpoints:
+  # ============================================================================
+  # METRICS API (v1)
+  # ============================================================================
+
+  - id: submit_metrics
+    version: v1
+    method: POST
+    path: /api/v1/series
+    category: metrics
+    description: Submit time series data that can be graphed on Datadog's dashboards
+
+    permissions:
+      - metrics_write
+
+    parameters:
+      body:
+        required: true
+        content_type: application/json
+        schema: $ref:schemas/metrics-submission.json
+
+    request_example:
+      body:
+        series:
+          - metric: custom.api.latency
+            type: gauge
+            points:
+              - - 1636625471
+                - 150
+            tags:
+              - endpoint:users
+              - env:production
+            unit: millisecond
+
+    response:
+      status: 202
+      description: Accepted - Metric submission successful
+
+    rate_limit:
+      limit: 100
+      window: 3600
+
+    notes:
+      - Timestamps should be UNIX epoch in seconds
+      - Maximum 100 metrics per request
+      - Points array format is [[timestamp, value], ...]
+
+  - id: query_metrics
+    version: v1
+    method: GET
+    path: /api/v1/query
+    category: metrics
+    description: Query for metrics data over a specific time period
+
+    permissions:
+      - metrics_read
+
+    parameters:
+      query:
+        - name: from
+          type: integer
+          required: true
+          description: UNIX timestamp for start of query (seconds)
+
+        - name: to
+          type: integer
+          required: true
+          description: UNIX timestamp for end of query (seconds)
+
+        - name: query
+          type: string
+          required: true
+          description: Metric query string (e.g., "avg:system.cpu.user{*}")
+
+    request_example:
+      query_params:
+        from: 1636625471
+        to: 1636629071
+        query: "avg:system.cpu.user{env:prod,service:api}"
+
+    response:
+      status: 200
+      description: Returns time series data with values
+
+  # ============================================================================
+  # TIMESERIES QUERY API (v2)
+  # ============================================================================
+
+  - id: query_timeseries
+    version: v2
+    method: POST
+    path: /api/v2/query/timeseries
+    category: metrics
+    description: Query timeseries data across various data sources and process the data by applying formulas and functions
+
+    permissions:
+      - timeseries_query
+
+    data_sources:
+      - id: metrics
+        description: Metric data from infrastructure and custom metrics
+
+      - id: logs
+        description: Log events from the Events Platform
+
+      - id: rum
+        description: Real User Monitoring events
+
+      - id: dora
+        description: DORA (DevOps Research and Assessment) metrics
+
+    parameters:
+      body:
+        required: true
+        content_type: application/json
+        schema: $ref:schemas/timeseries-request.json
+
+    request_example:
+      body:
+        data:
+          type: timeseries_request
+          attributes:
+            from: 1636625471000
+            to: 1636629071000
+            interval: 5000
+            queries:
+              - data_source: metrics
+                query: "avg:system.cpu.user{env:prod}"
+                name: cpu_usage
+            formulas:
+              - formula: cpu_usage
+                limit:
+                  count: 10
+                  order: desc
+
+    response:
+      status: 200
+      content:
+        data:
+          type: timeseries_response
+          attributes:
+            series:
+              - query_index: 0
+                unit: percent
+                values: [25.5, 30.2, 28.9]
+
+    notes:
+      - Timestamps in request are UNIX epoch in milliseconds
+      - Formula can reference query names (e.g., "a + b")
+      - Supports arithmetic operations between queries
+
+  # ============================================================================
+  # APM / TRACES API (v2)
+  # ============================================================================
+
+  - id: search_spans
+    version: v2
+    method: POST
+    path: /api/v2/spans/events/search
+    category: apm
+    description: Search and filter APM traces and spans with flexible query syntax
+
+    permissions:
+      - apm_read
+
+    query_syntax: $ref:query-syntax.yaml#apm_traces
+
+    parameters:
+      body:
+        required: true
+        content_type: application/json
+        schema: $ref:schemas/spans-search.json
+
+    request_example:
+      body:
+        data:
+          type: search_request
+          attributes:
+            filter:
+              from: "now-1h"
+              to: "now"
+              query: "service:web-api env:production @http.status_code:>=400"
+            page:
+              limit: 100
+            sort: "-timestamp"
+
+    response:
+      status: 200
+      content:
+        data:
+          - type: span
+            id: abc123
+            attributes:
+              service: web-api
+              resource: "/api/users"
+              start: 1636625471000000000
+              duration: 150000000
+              tags:
+                http.status_code: "500"
+                env: "production"
+
+    pagination:
+      default_limit: 25
+      max_limit: 1000
+      cursor_based: true
+
+    notes:
+      - Times can be relative ("now-1h") or absolute (UNIX ms)
+      - Supports complex query syntax with boolean operators
+      - Reserved attributes don't require @ prefix
+      - Custom attributes require @ prefix
+
+  - id: list_spans_aggregate
+    version: v2
+    method: POST
+    path: /api/v2/spans/analytics/aggregate
+    category: apm
+    description: Aggregate spans data to compute statistics and timeseries
+
+    permissions:
+      - apm_read
+
+    parameters:
+      body:
+        required: true
+        content_type: application/json
+
+    request_example:
+      body:
+        data:
+          type: aggregate_request
+          attributes:
+            compute:
+              - aggregation: count
+                metric: "*"
+            filter:
+              from: "now-1h"
+              to: "now"
+              query: "service:api env:prod"
+            group_by:
+              - facet: service
+                limit: 10
+
+    response:
+      status: 200
+      description: Returns aggregated statistics
+
+  # ============================================================================
+  # MONITORS API (v1)
+  # ============================================================================
+
+  - id: create_monitor
+    version: v1
+    method: POST
+    path: /api/v1/monitor
+    category: monitors
+    description: Create a new monitor
+
+    permissions:
+      - monitors_write
+
+    parameters:
+      body:
+        required: true
+        content_type: application/json
+
+    request_example:
+      body:
+        type: metric alert
+        query: "avg(last_5m):avg:system.cpu.user{*} > 80"
+        name: High CPU Usage
+        message: "CPU usage is above 80% @pagerduty"
+        tags:
+          - env:production
+        options:
+          thresholds:
+            critical: 80
+            warning: 70
+
+  - id: list_monitors
+    version: v1
+    method: GET
+    path: /api/v1/monitor
+    category: monitors
+    description: List all monitors
+
+    permissions:
+      - monitors_read
+
+    parameters:
+      query:
+        - name: group_states
+          type: string
+          required: false
+          description: Filter by group states
+
+        - name: name
+          type: string
+          required: false
+          description: Filter by monitor name
+
+        - name: tags
+          type: string
+          required: false
+          description: Filter by tags
+
+  # ============================================================================
+  # LOGS API (v2)
+  # ============================================================================
+
+  - id: search_logs
+    version: v2
+    method: POST
+    path: /api/v2/logs/events/search
+    category: logs
+    description: Search logs with flexible query syntax
+
+    permissions:
+      - logs_read
+
+    parameters:
+      body:
+        required: true
+        content_type: application/json
+
+    request_example:
+      body:
+        data:
+          type: search_request
+          attributes:
+            filter:
+              from: "now-15m"
+              to: "now"
+              query: "service:web-api status:error"
+            page:
+              limit: 50
+            sort: "-timestamp"
+
+  # ============================================================================
+  # DASHBOARDS API (v1)
+  # ============================================================================
+
+  - id: create_dashboard
+    version: v1
+    method: POST
+    path: /api/v1/dashboard
+    category: dashboards
+    description: Create a new dashboard
+
+    permissions:
+      - dashboards_write
+
+    parameters:
+      body:
+        required: true
+        content_type: application/json
+
+  - id: get_dashboard
+    version: v1
+    method: GET
+    path: /api/v1/dashboard/{dashboard_id}
+    category: dashboards
+    description: Get dashboard details
+
+    permissions:
+      - dashboards_read
+
+    parameters:
+      path:
+        - name: dashboard_id
+          type: string
+          required: true
+          description: Dashboard ID
+
+  # ============================================================================
+  # EVENTS API (v1)
+  # ============================================================================
+
+  - id: post_event
+    version: v1
+    method: POST
+    path: /api/v1/events
+    category: events
+    description: Post an event to the event stream
+
+    permissions:
+      - events_write
+
+    parameters:
+      body:
+        required: true
+        content_type: application/json
+
+    request_example:
+      body:
+        title: Deployment completed
+        text: "Version 2.0 deployed to production"
+        tags:
+          - env:production
+          - version:2.0
+        alert_type: info
+
+common_parameters:
+  time_ranges:
+    relative:
+      - "now"
+      - "now-5m"
+      - "now-15m"
+      - "now-1h"
+      - "now-4h"
+      - "now-1d"
+      - "now-7d"
+      - "now-30d"
+
+    absolute:
+      format: UNIX timestamp
+      v1_unit: seconds
+      v2_unit: milliseconds
+
+  pagination:
+    page_limit:
+      parameter: "page[limit]"
+      default: 25
+      max: 1000
+
+    page_offset:
+      parameter: "page[offset]"
+      description: Number of items to skip
+
+  sorting:
+    parameter: sort
+    ascending: "field_name"
+    descending: "-field_name"
+    common_fields:
+      - timestamp
+      - duration
+      - service
