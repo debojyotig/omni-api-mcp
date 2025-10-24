@@ -57,6 +57,14 @@ The archived files served their purpose during initial development but are now r
 **Superseded by**: `npm test` commands
 **Why archived**: Proper npm scripts provide standardized testing
 
+### refresh-tools.sh
+**Superseded by**: `npm run build` + `npm test`
+**Why archived**: Utility script to rebuild and verify tool definitions; standard build and test commands are now sufficient
+
+### test-tool-definitions.js
+**Superseded by**: [tests/](../tests/) directory
+**Why archived**: Ad-hoc script to verify tool descriptions; proper Jest tests provide comprehensive validation
+
 ### IMPLEMENTATION_PROGRESS.json
 **Superseded by**: [.claude-code/PROGRESS.md](../.claude-code/PROGRESS.md)
 **Why archived**: Human-readable progress dashboard replaces JSON tracking
