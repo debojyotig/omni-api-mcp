@@ -53,19 +53,22 @@
 
 ---
 
-### Workstream 1B: Pattern Learning System ⏳ 0%
+### Workstream 1B: Service Matter Expert (SME) System ⏳ 0%
 **Status**: Not Started
-**Checkpoint**: .claude-code/checkpoints/checkpoint-1b.md (to be created)
-**Priority**: Medium
+**Checkpoint**: .claude-code/checkpoints/checkpoint-1b.md ✅
+**Priority**: High (unlocks existing 2,442-line knowledge base)
+
+**Context**: DataDog knowledge base already exists (2,442 lines of YAML/JSON), but code to use it needs to be built. SME System provides proactive query guidance, validation, and intelligent suggestions.
 
 **Tasks**:
-- [ ] SQLite schema design
-- [ ] Pattern storage implementation
-- [ ] Search with fuzzy matching
-- [ ] Integration with MCP tools
-- [ ] Documentation
+- [ ] Task 1: Knowledge Base Loader (YAML/JSON parser with caching)
+- [ ] Task 2: Query Validator (validate metrics/APM queries, error correction)
+- [ ] Task 3: Smart Suggester (intent matching, query generation)
+- [ ] Task 4: Enhanced MCP Tools (validate_query, suggest_query, explain_query, get_service_capabilities)
+- [ ] Task 5: Integration & Documentation
 
-**Branch**: `feature/pattern-learning`
+**Branch**: `feature/sme-system`
+**Estimated Duration**: 1-2 weeks (8-12 days)
 
 ---
 
