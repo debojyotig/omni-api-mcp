@@ -354,3 +354,61 @@ export interface ValidationContext {
   queryType: 'metrics' | 'apm' | 'logs';
   strict?: boolean;
 }
+
+// ============================================================================
+// Query Suggestion Types
+// ============================================================================
+
+export interface QuerySuggestion {
+  rank: number;
+  query: string;
+  explanation: string;
+  filters_used: FilterMatch[];
+  endpoint: string;
+  example_request?: any;
+  confidence: number;
+  use_case_id?: string;
+}
+
+export interface FilterMatch {
+  name: string;
+  pattern: FilterPattern;
+  score: number;
+  reason?: string;
+}
+
+export interface UseCaseMatch {
+  useCase: UseCase;
+  score: number;
+  matchedKeywords: string[];
+}
+
+export interface SuggestionOptions {
+  category?: string;
+  maxSuggestions?: number;
+  minConfidence?: number;
+  includeExamples?: boolean;
+}
+
+export interface QueryExplanation {
+  explanation: string;
+  filters: Array<{
+    type: string;
+    name?: string;
+    value?: string;
+    operator?: string;
+  }>;
+  scope: string;
+  estimated_volume?: string;
+  warnings?: string[];
+}
+
+export interface IntentAnalysis {
+  keywords: string[];
+  category?: string;
+  entities: Array<{
+    type: string;
+    value: string;
+  }>;
+  queryType: 'metrics' | 'apm' | 'logs';
+}
