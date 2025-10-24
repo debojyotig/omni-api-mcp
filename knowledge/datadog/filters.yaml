@@ -470,4 +470,4 @@ best_practices:
 
   - name: Use wildcards judiciously
     description: Wildcards can slow queries
-    prefer: "service:api" over "service:*api*"
+    example: 'Prefer "service:api" over "service:*api*"'
