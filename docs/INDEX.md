@@ -84,6 +84,20 @@ Development guides and best practices used by both projects.
 
 ---
 
+### [ARCHIVAL_GUIDE.md](development/ARCHIVAL_GUIDE.md)
+**Repository Archival & Cleanup Guide**
+- When and what to archive
+- Systematic archival process
+- Archive structure and documentation
+- Templates and examples
+- Quick reference commands for Claude Code
+
+**Relevant to**: Both projects (maintaining clean repositories)
+
+**Usage**: Give this guide to Claude Code when you want to clean up old files, outdated documentation, or archive completed phase artifacts.
+
+---
+
 ## 🎯 Features (omni-api-mcp Specific)
 
 Feature specifications specific to the omni-api-mcp MCP server.
