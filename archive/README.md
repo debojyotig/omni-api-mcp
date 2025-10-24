@@ -45,6 +45,58 @@ The archived files served their purpose during initial development but are now r
 **Superseded by**: [knowledge/](../knowledge/) + [config/services.json](../config/services.json)
 **Why archived**: Knowledge base provides structured service documentation
 
+### API.md
+**Superseded by**: Tool descriptions in source code + generated docs
+**Why archived**: Old API reference from pre-reorganization; comprehensive but outdated
+
+### BEST_PRACTICES.md
+**Superseded by**: [docs/development/ANTHROPIC_OFFICIAL_PRACTICES.md](../docs/development/ANTHROPIC_OFFICIAL_PRACTICES.md)
+**Why archived**: Old best practices guide; new one integrates Anthropic's official recommendations
+
+### CONFIGURATION.md
+**Superseded by**: [knowledge/](../knowledge/) + [config/services.json](../config/services.json)
+**Why archived**: Old configuration guide; knowledge base provides structured service configuration
+
+### DESIGN.md
+**Superseded by**: [docs/architecture/](../docs/architecture/)
+**Why archived**: Old design doc using "supply chain" terminology; new architecture docs reflect current vision
+
+### EXAMPLES.md
+**Superseded by**: [docs/examples/](../docs/examples/)
+**Why archived**: Old examples; new organized examples directory with real-world use cases
+
+### LLM_CONSIDERATIONS.md
+**Superseded by**: Enhanced tool descriptions in source code
+**Why archived**: Old LLM integration considerations; now embedded in tool design
+
+### OBSERVABILITY_OPTIONS.md
+**Superseded by**: Future observability docs in Phase 1D
+**Why archived**: Old observability guide; will be replaced with comprehensive monitoring docs
+
+### PATTERN_LEARNING.md
+**Superseded by**: [docs/features/](../docs/features/)
+**Why archived**: Old pattern learning design; feature docs provide current specifications
+
+### PHASE_5_SUMMARY.md
+**Superseded by**: [.claude-code/checkpoints/](../.claude-code/checkpoints/)
+**Why archived**: Old phase work summary; checkpoint system provides granular task tracking
+
+### docs/QUICK_START.md
+**Superseded by**: [QUICK_START.md](../QUICK_START.md) (root)
+**Why archived**: Old MCP server setup guide; new one focuses on Claude Code development workflow
+
+### UPDATING_TOOL_DEFINITIONS.md
+**Superseded by**: `npm run build` + standard development process
+**Why archived**: Old guide for updating tool definitions; standard build process is now sufficient
+
+### VERCEL_AI_SDK_INTEGRATION.md
+**Superseded by**: Future integration docs
+**Why archived**: Old Vercel AI SDK integration proposal; will be revisited in later phases
+
+### docs/README.md
+**Superseded by**: [docs/INDEX.md](../docs/INDEX.md)
+**Why archived**: Old docs README; new INDEX provides comprehensive documentation map
+
 ---
 
 ## Old Scripts (`old-scripts/`)
