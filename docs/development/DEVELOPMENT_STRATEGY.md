@@ -86,7 +86,7 @@ Desktop app references MCP server via:
 
 ### 1. Master Context Document
 
-**Location**: `omni-api-mcp/docs/MASTER_CONTEXT.md`
+**Location**: `omni-api-mcp/CLAUDE.md (auto-loads)`
 
 This document contains ALL context needed for any Claude Code session:
 
@@ -340,7 +340,7 @@ Checkpoint: .claude-code/checkpoint-3.md
 
 1. **Read Master Context**
    ```bash
-   cat docs/MASTER_CONTEXT.md
+   cat CLAUDE.md (auto-loads)
    ```
 
 2. **Check Current Checkpoint**
@@ -350,7 +350,7 @@ Checkpoint: .claude-code/checkpoint-3.md
 
 3. **Review Last Session Log**
    ```bash
-   cat .claude-code/sessions/latest.md
+   cat git log --oneline -10 (recent commits)
    ```
 
 4. **Start Work**
@@ -400,22 +400,19 @@ Checkpoint: .claude-code/checkpoint-3.md
 
 ```
 .claude-code/
-├── CHECKPOINT.md              # Current global checkpoint
-├── MASTER_CONTEXT.md          # Complete context for any session
+├── CHECKPOINT.md              # Current workstream status
+├── PROGRESS.md                # Overall progress dashboard
 ├── workstreams.md             # Available parallel work
-├── claims.md                  # Who's working on what
-├── sessions/                  # Session logs
-│   ├── 2025-01-23-001.md
-│   ├── 2025-01-23-002.md
-│   └── latest.md -> 2025-01-23-002.md
-├── checkpoints/               # Phase checkpoints
-│   ├── checkpoint-1a.md
-│   ├── checkpoint-1b.md
-│   └── checkpoint-1c.md
-└── decisions/                 # Technical decisions log
-    ├── 001-separate-projects.md
-    ├── 002-electron-vite.md
-    └── 003-typescript-strict.md
+├── claims.md                  # Who's working on what (for parallel work)
+├── checkpoints/               # Detailed task breakdowns per workstream
+│   ├── checkpoint-1a.md       # Response Size Management
+│   ├── checkpoint-1b.md       # Pattern Learning
+│   ├── checkpoint-1c.md       # API Response Helpers
+│   └── checkpoint-1d.md       # Testing & Documentation
+└── sessions/                  # Optional: session notes (if needed)
+
+Note: CLAUDE.md at project root provides complete context (auto-loaded by Claude Code)
+Note: Git commit history serves as audit trail (no separate session logs needed)
 ```
 
 ### Each Checkpoint Contains:
@@ -570,9 +567,9 @@ Please:
 Claude Code crashed mid-development. I need to resume.
 
 Context:
-- Read: docs/MASTER_CONTEXT.md
+- Read: CLAUDE.md (auto-loads)
 - Read: .claude-code/CHECKPOINT.md
-- Read: .claude-code/sessions/latest.md
+- Read: git log --oneline -10 (recent commits)
 
 Task: Resume development
 
@@ -670,11 +667,11 @@ Each checkpoint includes validation:
 
 ```bash
 # User starts
-./start-session.sh
+# CLAUDE.md auto-loads - just start Claude Code
 
 # User prompts Claude Code:
 "I'm starting Phase 1, Workstream 1A - Response Size Manager.
-Read: docs/MASTER_CONTEXT.md
+Read: CLAUDE.md (auto-loads)
 Read: .claude-code/checkpoints/checkpoint-1a.md
 Task: Implement Response Size Manager
 Please start from Task 1 in the checkpoint."
@@ -697,11 +694,11 @@ git push
 
 ```bash
 # Different Claude Code instance / user
-./start-session.sh
+# CLAUDE.md auto-loads - just start Claude Code
 
 # User prompts:
 "I'm starting Phase 1, Workstream 1B - Pattern Learning.
-Read: docs/MASTER_CONTEXT.md
+Read: CLAUDE.md (auto-loads)
 Read: .claude-code/checkpoints/checkpoint-1b.md
 Task: Implement Pattern Storage
 This is parallel to Workstream 1A."
@@ -722,18 +719,18 @@ This is parallel to Workstream 1A."
 # User prompts:
 "Claude Code crashed yesterday. I need to resume Workstream 1A.
 Read: .claude-code/CHECKPOINT.md
-Read: .claude-code/sessions/latest.md
+Read: git log --oneline -10 (recent commits)
 Task: Resume from where we left off.
 Please verify current state first."
 
 # Claude Code:
 # 1. Runs `git status` - sees uncommitted changes
 # 2. Runs `npm test` - sees 2 tests failing
-# 3. Reviews latest.md - sees we were on Task 3
-# 4. Analyzes uncommitted code - sees partial implementation
+# 3. Reviews recent commits (`git log --oneline -10`) - sees Task 2 was completed
+# 4. Analyzes uncommitted code - sees partial Task 3 implementation
 # 5. Fixes the partial work
 # 6. Completes Task 3
-# 7. Updates checkpoint
+# 7. Commits with checkpoint reference
 ```
 
 ---
@@ -771,7 +768,7 @@ git checkout -b recovery/fix-broken-merge
 
 ```bash
 # Read master context
-cat docs/MASTER_CONTEXT.md
+cat CLAUDE.md (auto-loads)
 
 # See full picture
 cat docs/LOCAL_STANDALONE_AGENT_MVP.md
@@ -862,7 +859,7 @@ Last Updated: 2025-01-23 16:30
 
 3. **Start First Session**
    ```bash
-   ./start-session.sh
+   # CLAUDE.md auto-loads - just start Claude Code
    # Prompt Claude Code to start Phase 1, Workstream 1A
    ```
 

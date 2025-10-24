@@ -185,5 +185,5 @@ cat .claude-code/PROGRESS.md
 cat .claude-code/CHECKPOINT.md
 
 # See last session
-cat .claude-code/sessions/latest.md
+git log --oneline -10
 ```

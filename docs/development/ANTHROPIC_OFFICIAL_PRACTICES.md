@@ -295,7 +295,7 @@ I'm starting work on omni-api-mcp.
 Context:
 - CLAUDE.md is at project root (you'll read automatically)
 - Current checkpoint: .claude-code/CHECKPOINT.md
-- Last session: .claude-code/sessions/latest.md
+- Recent commits: git log --oneline -10
 
 Workflow:
 1. EXPLORE - Read checkpoint and relevant files
@@ -359,7 +359,7 @@ Claude Code crashed mid-development.
 Context:
 - CLAUDE.md (automatic)
 - Checkpoint: .claude-code/CHECKPOINT.md
-- Last session: .claude-code/sessions/latest.md
+- Recent commits: git log --oneline -10
 
 Recovery steps:
 1. Run: git status (identify uncommitted changes)

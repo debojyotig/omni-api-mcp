@@ -72,14 +72,21 @@ Ready to begin implementation! Choose one of these workstreams to start:
 # Create feature branch
 git checkout -b feature/response-size-manager
 
-# Start session
-./scripts/start-session.sh
+# Start Claude Code (CLAUDE.md auto-loads)
+# Check current status:
+cat .claude-code/CHECKPOINT.md
+git status
 
 # Prompt Claude Code:
 "I'm starting Phase 1, Workstream 1A - Response Size Manager.
-Read: .claude-code/checkpoints/checkpoint-1a.md
+
+Context:
+- CLAUDE.md will auto-load (no action needed)
+- Detailed tasks: .claude-code/checkpoints/checkpoint-1a.md
+- Feature spec: docs/features/ENHANCEMENT_RESPONSE_SIZE_MANAGEMENT.md
+
 Task: Implement Response Size Manager using TDD.
-Please explore relevant files first, then create a plan."
+Please read the checkpoint, explore relevant files, then create a plan."
 ```
 
 ### Option 2: Start Parallel Workstream
@@ -90,12 +97,20 @@ git worktree add ../omni-api-mcp-workstream-1b feature/pattern-learning
 
 # In new terminal
 cd ../omni-api-mcp-workstream-1b
-./scripts/start-session.sh
+
+# Start Claude Code (CLAUDE.md auto-loads)
+# Check status:
+cat .claude-code/CHECKPOINT.md
 
 # Prompt Claude Code:
 "I'm starting Phase 1, Workstream 1B - Pattern Learning (parallel).
-Read: .claude-code/checkpoints/checkpoint-1b.md
-Task: Implement Pattern Learning using TDD."
+
+Context:
+- CLAUDE.md will auto-load (no action needed)
+- Detailed tasks: .claude-code/checkpoints/checkpoint-1b.md
+
+Task: Implement Pattern Learning using TDD.
+Please read the checkpoint and create a development plan."
 ```
 
 ### Option 3: Continue Planning
