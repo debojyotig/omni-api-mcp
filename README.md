@@ -1,480 +1,378 @@
 # Omni-API MCP Server
 
-A self-discovering, adaptive MCP (Model Context Protocol) server for triaging supply chain incidents across undocumented APIs.
+**Intelligent API Gateway for MCP Ecosystem** - A unified gateway to 30+ enterprise APIs with built-in intelligence, pattern learning, and response size management.
 
-## Overview
+[![MCP](https://img.shields.io/badge/MCP-Compatible-blue)](https://modelcontextprotocol.io/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue)](https://www.typescriptlang.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-20%2B-green)](https://nodejs.org/)
 
-This MCP server enables AI agents to intelligently investigate supply chain data issues by providing tools to explore, correlate, and analyze data across multiple undocumented REST and GraphQL APIs—without requiring comprehensive API documentation upfront.
+---
 
-### Key Innovation
+## What is Omni-API MCP?
 
-Unlike traditional API integration approaches, this server uses **meta-tools** that can:
-- Work with undocumented APIs with minimal configuration
-- Dynamically discover API structures on-the-fly
-- Learn from successful interactions
-- Intelligently correlate data across multiple systems
-- Provide root cause analysis for incidents
+**Omni-API MCP** is an intelligent MCP (Model Context Protocol) server that provides a unified gateway to 30+ enterprise APIs (DataDog, GitHub, ServiceNow, etc.) with built-in intelligence.
 
-## Features
+Think of it as **API Gateway for AI Agents** - instead of connecting directly to 30+ official MCP servers, AI agents connect to one intelligent orchestration layer that:
 
-### Core Capabilities
+- 🛡️ **Prevents Crashes** - Response Size Management predicts and optimizes API calls before execution
+- 🧠 **Learns Patterns** - Stores successful API interactions across sessions for faster iteration
+- 🔗 **Correlates Data** - Combines data from multiple services intelligently
+- 📊 **Enterprise Features** - Audit logging, cost tracking, rate limiting built-in
+- 🎯 **Service SME** - Structured knowledge base system for API expertise
 
-- **🔍 Self-Discovery**: Automatically explore and understand undocumented REST and GraphQL APIs
-- **🔗 Data Correlation**: Correlate member/order data across multiple services to identify inconsistencies
-- **📊 Timeline Reconstruction**: Trace order/entity timelines across systems to find where issues occurred
-- **✅ Data Validation**: Validate entity consistency across systems based on business rules
-- **📚 Pattern Learning**: Learn from successful API interactions to improve performance over time
-- **🛡️ Resilience**: Built-in circuit breakers, retry logic, and intelligent error recovery
+### Why Use This Instead of Official MCP Servers?
 
-### Generic API Tools
+**Omni-API MCP complements official MCP servers, not replaces them.**
 
-- `call_rest_api` - Call any REST endpoint with automatic authentication
-- `call_graphql` - Execute any GraphQL query or mutation
+```
+┌─────────────────────────────────────────────────────────────┐
+│                      AI Agent / LLM                         │
+└──────────────┬──────────────────────────────────────────────┘
+               │
+               ├── omni-api-mcp (Orchestration Layer) ⭐
+               │   ├── 1 config vs 30+ configs
+               │   ├── Response size prediction (prevents crashes)
+               │   ├── Cross-service data correlation
+               │   ├── Pattern learning across sessions
+               │   ├── Enterprise audit logging
+               │   └── Cost tracking & rate limiting
+               │
+               ├── @modelcontextprotocol/server-github
+               ├── @modelcontextprotocol/server-datadog
+               └── ... 30+ other official MCP servers
+```
 
-### Discovery Tools
+**Use omni-api-mcp when you need:**
+- Multiple service coordination (correlating DataDog + GitHub data)
+- Response size safety (DataDog queries can return 200k+ tokens)
+- Pattern learning across sessions
+- Enterprise audit trails
+- Cost tracking and optimization
 
-- `introspect_graphql_schema` - Discover GraphQL schema structure
-- `explore_rest_patterns` - Find REST endpoints using common patterns
-- `analyze_rest_response` - Analyze response structure and infer schema
+See [docs/architecture/STRATEGIC_VALUE_ANALYSIS.md](docs/architecture/STRATEGIC_VALUE_ANALYSIS.md) for detailed comparison.
 
-### Diagnostic Tools
+---
 
-- `correlate_member_data` - Compare member data across services
-- `trace_order_timeline` - Reconstruct event timeline for orders
-- `validate_data_consistency` - Validate entity data against business rules
+## Key Features
 
-### Learning Tools
+### 🛡️ Response Size Management (Crash Prevention)
+Predicts API response sizes **before** calling and auto-optimizes to prevent crashes:
+- Estimates size from query parameters (limits, time ranges)
+- Auto-reduces limits or narrows time ranges if response would be too large
+- Aborts requests that would exceed 25k tokens
+- Tracks actual sizes for better future predictions
 
-- `save_api_pattern` - Save successful API patterns
-- `search_learned_patterns` - Search for known working patterns
-- `get_service_stats` - Get service health and statistics
+### 🧠 Pattern Learning System
+Learns from successful API interactions and reuses patterns:
+- SQLite-backed storage of successful patterns
+- Fuzzy search by service, tags, or description
+- Weighted scoring based on usage frequency
+- Cross-session memory for faster iteration
+
+### 🔗 Cross-Service Intelligence
+Correlates data from multiple APIs automatically:
+- Combine DataDog metrics + GitHub deployments
+- Detect data inconsistencies across services
+- Generate unified summaries from multiple sources
+- Time-based correlation for incident analysis
+
+### 📊 Enterprise Features
+Production-ready capabilities for enterprise use:
+- Comprehensive audit logging (who, what, when)
+- Cost tracking per service/user
+- Configurable rate limiting
+- Circuit breaker pattern for resilience
+- OAuth2 with automatic token refresh
+
+### 🎯 Service Subject Matter Expertise (SME)
+Structured knowledge base for each API:
+- Endpoint catalogs with examples
+- Query syntax and filter patterns
+- Common use cases and best practices
+- Enables intelligent API guidance
+
+---
 
 ## Quick Start
 
-### Prerequisites
+### For MCP Server Usage (Connect to Claude Desktop)
 
-- Node.js 20+
-- npm or yarn
-- Access to supply chain APIs
-
-### Installation
-
+**1. Install and Build**
 ```bash
-# Clone the repository
 git clone https://github.com/your-org/omni-api-mcp.git
 cd omni-api-mcp
-
-# Install dependencies
 npm install
-
-# Copy configuration templates
-cp config/services.example.json config/services.json
-cp .env.example .env
+npm run build
 ```
 
-### Configuration
+**2. Configure Services**
 
-1. **Configure Services** (`config/services.json`):
-
+Edit `config/services.json` to enable services:
 ```json
 {
-  "version": "1.0",
   "services": {
-    "orders": {
-      "name": "Orders Service",
-      "type": "rest",
+    "datadog": {
       "enabled": true,
-      "baseUrl": "https://api.orders.example.com",
+      "baseUrl": "https://api.datadoghq.com",
       "auth": {
-        "type": "bearer",
-        "tokenEnvVar": "ORDERS_API_TOKEN"
+        "type": "custom",
+        "headers": {
+          "DD-API-KEY": "${DATADOG_API_KEY}",
+          "DD-APPLICATION-KEY": "${DATADOG_APP_KEY}"
+        }
       }
     }
   }
 }
 ```
 
-2. **Add Credentials** (`.env`):
-
+**3. Add Credentials to `.env`**
 ```bash
-ORDERS_API_TOKEN=your_api_token_here
-CATALOG_API_KEY=your_api_key_here
+DATADOG_API_KEY=your_api_key
+DATADOG_APP_KEY=your_app_key
 ```
 
-3. **Validate Configuration**:
+**4. Connect to Claude Desktop**
 
-```bash
-npm run validate-config
-```
-
-### Running the Server
-
-```bash
-# Start the MCP server
-npm start
-
-# Or in development mode
-npm run dev
-```
-
-### Connect to Claude Desktop
-
-Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS):
-
+Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "supply-chain-api": {
+    "omni-api": {
       "command": "node",
-      "args": ["/path/to/omni-api-mcp/dist/index.js"],
-      "env": {
-        "CONFIG_PATH": "/path/to/config/services.json"
-      }
+      "args": ["/absolute/path/to/omni-api-mcp/dist/index.js"]
     }
   }
 }
 ```
 
-## Usage Examples
+**5. Restart Claude Desktop and start using!**
 
-### Example 1: Investigate Missing Order
+---
 
-```
-User: "Member 12345 says order ORD-999 is missing"
+### For Development (Contributing to omni-api-mcp)
 
-AI Agent:
-1. Calls call_rest_api to get member from orders service
-2. Searches for ORD-999 in orders service (404 - not found)
-3. Calls call_graphql to check catalog service (found!)
-4. Calls trace_order_timeline to reconstruct timeline
-5. Identifies: Order created in catalog but never synced to orders
-6. Diagnosis: "Sync failure at 10:10 AM. Check sync service logs."
-```
+We use a **bulletproof Claude Code development workflow** with crash-proof context preservation.
 
-### Example 2: Data Inconsistency
+**Read [QUICK_START.md](QUICK_START.md)** - it explains:
+- ✅ How to start development with Claude Code
+- ✅ Checkpoint system for crash recovery
+- ✅ Session management and progress tracking
+- ✅ Test-driven development workflow
 
-```
-User: "Member email is different across systems"
+**Key Development Files:**
+- [CLAUDE.md](CLAUDE.md) - Auto-loaded project context (Anthropic best practice)
+- [.claude-code/CHECKPOINT.md](.claude-code/CHECKPOINT.md) - Current development status
+- [docs/development/DEVELOPMENT_STRATEGY.md](docs/development/DEVELOPMENT_STRATEGY.md) - Complete development workflow
 
-AI Agent:
-1. Calls correlate_member_data for member 12345
-2. Finds email differs: orders has old@example.com, others have new@example.com
-3. Diagnosis: "Orders service has stale email. Trigger manual sync."
-```
-
-### Example 3: API Discovery
-
-```
-User: "Can you check the inventory for product PROD-001?"
-
-AI Agent:
-1. Service is undocumented, calls explore_rest_patterns
-2. Discovers /api/v1/products/{id} endpoint
-3. Calls endpoint and gets inventory data
-4. Saves pattern for future use
-```
-
-See [docs/EXAMPLES.md](docs/EXAMPLES.md) for more detailed scenarios.
+---
 
 ## Documentation
 
-### Core Documentation
+All documentation is organized in [docs/](docs/) - start with [docs/INDEX.md](docs/INDEX.md).
 
-- **[Design Document](docs/DESIGN.md)** - Complete architecture and design decisions
-- **[API Reference](docs/API.md)** - Detailed tool documentation
-- **[Configuration Guide](docs/CONFIGURATION.md)** - Setup and configuration
-- **[Examples](docs/EXAMPLES.md)** - Real-world usage scenarios
-- **[LLM Considerations](docs/LLM_CONSIDERATIONS.md)** - LLM choice impact and optimization
-- **[Best Practices](docs/BEST_PRACTICES.md)** - Development and deployment best practices
+### 🏗️ Architecture (Understanding the System)
+- [LOCAL_STANDALONE_AGENT_MVP.md](docs/architecture/LOCAL_STANDALONE_AGENT_MVP.md) - Desktop app architecture (omni-agent)
+- [PROVEN_TECH_STACK_RESEARCH.md](docs/architecture/PROVEN_TECH_STACK_RESEARCH.md) - Tech stack decisions
+- [STRATEGIC_VALUE_ANALYSIS.md](docs/architecture/STRATEGIC_VALUE_ANALYSIS.md) - Why omni-api-mcp vs official MCP servers
 
-### Quick Links
+### 💻 Development (Building & Contributing)
+- [QUICK_START.md](QUICK_START.md) - Start development immediately
+- [DEVELOPMENT_STRATEGY.md](docs/development/DEVELOPMENT_STRATEGY.md) - Bulletproof Claude Code workflow
+- [ANTHROPIC_OFFICIAL_PRACTICES.md](docs/development/ANTHROPIC_OFFICIAL_PRACTICES.md) - Anthropic best practices
+- [PARALLEL_DEVELOPMENT.md](PARALLEL_DEVELOPMENT.md) - Work on omni-api-mcp + omni-agent in parallel
 
-- [Service Configuration Schema](docs/CONFIGURATION.md#service-registry-configuration)
-- [Authentication Setup](docs/CONFIGURATION.md#authentication-configuration)
-- [Tool API Reference](docs/API.md)
-- [Troubleshooting](docs/CONFIGURATION.md#troubleshooting)
+### 🎯 Features (Implementation Specs)
+- [ENHANCEMENT_RESPONSE_SIZE_MANAGEMENT.md](docs/features/ENHANCEMENT_RESPONSE_SIZE_MANAGEMENT.md) - Response size safety system
+- [FEATURE_SERVICE_SME_SYSTEM.md](docs/features/FEATURE_SERVICE_SME_SYSTEM.md) - Service expertise knowledge base
+- [IMPLEMENTATION_EXAMPLE.md](docs/features/IMPLEMENTATION_EXAMPLE.md) - Feature implementation examples
 
-## Architecture
+### 📊 Examples (Real-World Use Cases)
+- [DataDog Investigation](docs/examples/datadog-investigation/) - Real incident investigation example
 
-```
-┌─────────────────────────────────────────────┐
-│         Triaging Chat Client (AI)           │
-│              (Claude, etc.)                 │
-└───────────────────┬─────────────────────────┘
-                    │ MCP Protocol
-┌───────────────────┴─────────────────────────┐
-│       Omni-API MCP Server           │
-├─────────────────────────────────────────────┤
-│  Tools → Engine → Storage → APIs            │
-└───────────────────┬─────────────────────────┘
-                    │
-    ┌───────────────┼───────────────┐
-    │               │               │
-┌───▼────┐    ┌────▼─────┐   ┌────▼─────┐
-│Orders  │    │ Catalog  │   │Fulfillment│
-│  API   │    │   API    │   │   API     │
-└────────┘    └──────────┘   └──────────┘
-```
+---
 
-Key Components:
-- **Tool Layer**: MCP tools exposed to AI
-- **Engine Layer**: Client management, auth, discovery, caching
-- **Storage Layer**: Pattern learning, schema caching
-- **API Layer**: Your supply chain APIs
-
-## Key Technologies
-
-- **Language**: TypeScript
-- **Protocol**: MCP (Model Context Protocol)
-- **Runtime**: Node.js 20+
-- **Core Dependencies**:
-  - `@modelcontextprotocol/sdk` - MCP SDK
-  - `axios` - HTTP client
-  - `graphql` / `graphql-request` - GraphQL client
-  - `zod` - Schema validation
-  - `better-sqlite3` - Pattern storage
-- **Library Integrations** (Using established libraries over custom implementations):
-  - `fuse.js` - Fuzzy pattern matching (65k+ stars, battle-tested)
-  - `cache-manager` - Production-ready caching with multiple backends
-  - `@xenova/transformers` - Semantic search with embeddings (optional)
-
-## Security
-
-- ✅ Environment-based credential management
-- ✅ PII redaction in logs
-- ✅ HTTPS-only API communication
-- ✅ OAuth 2.0 support with token refresh
-- ✅ Configurable rate limiting
-- ✅ Circuit breaker pattern for resilience
-
-See [Configuration Guide - Security](docs/CONFIGURATION.md#security-best-practices) for details.
-
-## Performance Features
-
-- **Parallel Requests**: Execute independent API calls concurrently
-- **Intelligent Caching**: Cache schemas, patterns, and optionally responses
-- **Circuit Breakers**: Prevent cascading failures
-- **Rate Limiting**: Respect API rate limits
-- **Retry Logic**: Exponential backoff with jitter
-
-## LLM Compatibility
-
-The server works with any MCP-compatible LLM, but effectiveness varies:
-
-- **✅ Recommended**: Claude 3.5 Sonnet, GPT-4 Turbo, Gemini 1.5 Pro
-  - Excellent tool orchestration
-  - Strong reasoning for root cause analysis
-  - Effective API discovery
-
-- **⚠️ Acceptable**: Claude 3 Haiku, GPT-3.5 Turbo
-  - Good for simple queries
-  - Works well with learned patterns
-  - Limited complex reasoning
-
-See [LLM Considerations](docs/LLM_CONSIDERATIONS.md) for detailed analysis.
-
-## Development
-
-### Project Structure
+## Project Structure
 
 ```
 omni-api-mcp/
-├── src/
-│   ├── tools/          # MCP tool implementations
-│   ├── engine/         # Core engine (clients, auth, discovery)
-│   ├── storage/        # Pattern storage
-│   ├── config/         # Configuration loading
-│   └── types/          # TypeScript types
-├── config/             # Configuration files
-├── docs/               # Documentation
-├── tests/              # Tests
-└── scripts/            # Utility scripts
-```
-
-### Building
-
-```bash
-# Build TypeScript
-npm run build
-
-# Watch mode
-npm run dev
-
-# Type checking
-npm run type-check
-
-# Linting
-npm run lint
-```
-
-### Testing
-
-```bash
-# Run all tests
-npm test
-
-# Unit tests only
-npm run test:unit
-
-# Integration tests
-npm run test:integration
-
-# Watch mode
-npm run test:watch
-```
-
-### Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Make your changes
-4. Add tests
-5. Run linting and tests (`npm run lint && npm test`)
-6. Commit your changes (`git commit -m 'Add amazing feature'`)
-7. Push to the branch (`git push origin feature/amazing-feature`)
-8. Open a Pull Request
-
-See [Best Practices](docs/BEST_PRACTICES.md) for coding standards.
-
-## Deployment
-
-### Docker
-
-```bash
-# Build image
-docker build -t omni-api-mcp .
-
-# Run container
-docker run -d \
-  --name omni-api-mcp \
-  -v $(pwd)/config:/app/config \
-  -v $(pwd)/.env:/app/.env \
-  omni-api-mcp
-```
-
-### Docker Compose
-
-```yaml
-version: '3.8'
-services:
-  mcp-server:
-    build: .
-    volumes:
-      - ./config:/app/config
-      - ./data:/app/data
-    env_file:
-      - .env
-    restart: unless-stopped
-```
-
-### Production Checklist
-
-- [ ] Use production LLM (Claude 3.5 Sonnet / GPT-4 Turbo)
-- [ ] Configure all service credentials in `.env`
-- [ ] Enable PII redaction
-- [ ] Set up monitoring and logging
-- [ ] Configure rate limits appropriately
-- [ ] Use Redis or SQLite for pattern storage
-- [ ] Set up health checks
-- [ ] Review security configuration
-- [ ] Test failover scenarios
-- [ ] Document operational procedures
-
-## Monitoring
-
-### Metrics
-
-The server collects:
-- Request count per service
-- Success/failure rates
-- Response times (p50, p95, p99)
-- Circuit breaker state changes
-- Cache hit rates
-- Pattern usage statistics
-
-### Health Checks
-
-```bash
-# Check server health
-curl http://localhost:3000/health
-
-# Get service stats
-# Use get_service_stats tool through AI
-```
-
-## Troubleshooting
-
-### Common Issues
-
-**Problem**: Cannot connect to API
-- Check network connectivity
-- Verify URL in configuration
-- Check firewall rules
-
-**Problem**: 401 Unauthorized
-- Verify credentials in `.env`
-- Check token expiration
-- Confirm correct auth type
-
-**Problem**: Rate limiting errors
-- Reduce `requestsPerSecond` in config
-- Enable request queuing
-
-See [Configuration Guide - Troubleshooting](docs/CONFIGURATION.md#troubleshooting) for more.
-
-## Roadmap
-
-### Phase 1 (Current)
-- ✅ Core MCP server implementation
-- ✅ Generic API tools
-- ✅ Discovery tools
-- ✅ Diagnostic tools
-- ✅ Pattern learning
-- ✅ Comprehensive documentation
-
-### Phase 2
-- [ ] GraphQL subscription support
-- [ ] Advanced pattern recognition with ML
-- [ ] Multi-tenant support
-- [ ] Web dashboard for configuration
-- [ ] Plugin system for custom tools
-
-### Phase 3
-- [ ] Workflow automation
-- [ ] Enhanced security (mTLS, field-level encryption)
-- [ ] API mocking for testing
-- [ ] Advanced analytics
-- [ ] Self-healing capabilities
-
-## License
-
-[MIT License](LICENSE)
-
-## Support
-
-- **Documentation**: [docs/](docs/)
-- **Issues**: [GitHub Issues](https://github.com/your-org/omni-api-mcp/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/your-org/omni-api-mcp/discussions)
-
-## Acknowledgments
-
-Built following MCP best practices and industry standards:
-- [MCP Specification](https://spec.modelcontextprotocol.io/)
-- [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- Circuit Breaker pattern based on [Martin Fowler's design](https://martinfowler.com/bliki/CircuitBreaker.html)
-
-## Citation
-
-If you use this MCP server in your work, please cite:
-
-```
-Omni-API MCP Server
-https://github.com/your-org/omni-api-mcp
+├── CLAUDE.md ⭐                   # Auto-loaded project context
+├── QUICK_START.md ⭐              # Development quick start
+├── README.md                      # You are here
+│
+├── .claude-code/ ⭐               # Bulletproof dev infrastructure
+│   ├── CHECKPOINT.md              # Current development status
+│   ├── PROGRESS.md                # Progress dashboard
+│   └── checkpoints/               # Detailed task breakdowns
+│
+├── docs/ ⭐                       # Organized documentation
+│   ├── INDEX.md                   # Documentation map
+│   ├── architecture/              # System architecture
+│   ├── development/               # Development guides
+│   ├── features/                  # Feature specifications
+│   └── examples/                  # Real-world examples
+│
+├── knowledge/ ⭐                  # Service SME knowledge base
+│   └── datadog/                   # DataDog API expertise
+│
+├── src/                           # Source code
+│   ├── tools/                     # MCP tool implementations
+│   ├── engine/                    # Core API engine
+│   ├── safety/                    # Response size management
+│   ├── learning/                  # Pattern learning system
+│   └── config/                    # Configuration system
+│
+├── config/                        # Service configurations
+│   └── services.json              # 30+ API service configs
+│
+├── tests/                         # Test suite
+├── data/                          # Runtime data (patterns DB)
+└── archive/                       # Historical files
 ```
 
 ---
 
-**Built with** ❤️ **for supply chain incident triaging**
+## Related Projects
 
-**Version**: 1.0.0
-**Last Updated**: 2025-10-17
+### omni-agent (Desktop Application)
+
+**omni-agent** is an Electron desktop application that provides a local AI interface to omni-api-mcp.
+
+**Key Features:**
+- 🖥️ Universal LLM client (Azure OpenAI, AWS Bedrock, GCP Vertex)
+- 🔌 Multi-MCP server manager (connect to multiple MCP servers)
+- 🤖 Agent orchestrator with safety controls
+- 🔐 Enterprise OAuth2 authentication
+
+See [docs/architecture/LOCAL_STANDALONE_AGENT_MVP.md](docs/architecture/LOCAL_STANDALONE_AGENT_MVP.md) for details.
+
+**Parallel Development:** You can work on both projects simultaneously - see [PARALLEL_DEVELOPMENT.md](PARALLEL_DEVELOPMENT.md).
+
+---
+
+## Technology Stack
+
+**Runtime & Language:**
+- Node.js 20+ / TypeScript 5
+- MCP SDK (`@modelcontextprotocol/sdk`)
+
+**Core Dependencies:**
+- `axios` - HTTP client for REST APIs
+- `better-sqlite3` - Pattern learning storage
+- `zod` - Schema validation
+- `graphql` / `graphql-request` - GraphQL client
+
+**Battle-Tested Libraries:**
+- `fuse.js` - Fuzzy pattern search (65k+ stars)
+- `cache-manager` - Production caching
+
+---
+
+## Development Phases
+
+### Phase 1: Foundation (Current)
+**Focus:** Enhance omni-api-mcp server
+- [ ] Response Size Management (1A) - **CRITICAL**
+- [ ] Pattern Learning System (1B)
+- [ ] API Response Helpers (1C)
+- [ ] Testing & Documentation (1D)
+
+### Phase 2: Desktop Application
+**Focus:** Build omni-agent (separate repo)
+- [ ] Electron + MCP Client (2A)
+- [ ] LLM Integration + OAuth2 (2B)
+- [ ] React UI Components (2C)
+
+### Phase 3: Agent Orchestration
+**Focus:** Intelligent agent workflows
+- [ ] Agent orchestrator with safety
+- [ ] Pre-built agents for common tasks
+
+### Phase 4: Polish & Distribution
+**Focus:** Production readiness
+- [ ] Comprehensive testing
+- [ ] Documentation polish
+- [ ] Packaging and distribution
+
+See [.claude-code/PROGRESS.md](.claude-code/PROGRESS.md) for current status.
+
+---
+
+## MCP Tools Provided
+
+### Generic API Tools
+- `call_rest_api` - Call any REST API with automatic auth
+- `call_graphql` - Execute GraphQL queries/mutations
+
+### Discovery Tools
+- `introspect_graphql_schema` - Discover GraphQL schema
+- `explore_rest_patterns` - Find REST endpoints
+- `analyze_rest_response` - Analyze response structure
+
+### Intelligence Tools
+- `interpret_api_response` - Extract meaning from responses
+- `summarize_multi_api_results` - Correlate multi-service data
+
+### Learning Tools
+- `save_api_pattern` - Save successful patterns
+- `search_learned_patterns` - Find known patterns
+- `get_service_stats` - Service health and stats
+- `get_system_health` - System health check
+
+---
+
+## Contributing
+
+We follow **Anthropic's official Claude Code best practices** for development.
+
+**Getting Started:**
+1. Read [QUICK_START.md](QUICK_START.md)
+2. Read [docs/development/DEVELOPMENT_STRATEGY.md](docs/development/DEVELOPMENT_STRATEGY.md)
+3. Pick a task from [.claude-code/CHECKPOINT.md](.claude-code/CHECKPOINT.md)
+4. Follow the Explore → Plan → Code → Commit workflow
+
+**Development Workflow:**
+```bash
+# Start new feature
+git checkout -b feature/response-size-manager
+
+# Claude Code will auto-load CLAUDE.md for context
+# Follow checkpoint tasks in .claude-code/checkpoints/
+
+# Run tests
+npm test
+
+# Commit with checkpoint reference
+git commit -m "feat: add response size estimator [Checkpoint 1A.1]"
+```
+
+---
+
+## License
+
+MIT License - See [LICENSE](LICENSE)
+
+---
+
+## Support & Community
+
+- 📖 **Documentation:** [docs/INDEX.md](docs/INDEX.md)
+- 🐛 **Issues:** [GitHub Issues](https://github.com/your-org/omni-api-mcp/issues)
+- 💬 **Discussions:** [GitHub Discussions](https://github.com/your-org/omni-api-mcp/discussions)
+
+---
+
+## Acknowledgments
+
+Built following industry standards and best practices:
+- [MCP Specification](https://spec.modelcontextprotocol.io/)
+- [Anthropic Claude Code Best Practices](https://docs.anthropic.com/claude-code)
+- [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
+
+---
+
+**Version:** 2.0.0
+**Last Updated:** 2025-10-23
+**Status:** Phase 1 Development (Foundation)
+
+Built with ❤️ for intelligent API orchestration in the MCP ecosystem.
