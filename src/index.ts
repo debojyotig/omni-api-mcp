@@ -11,6 +11,7 @@ import { PatternLearningEngine } from './engine/pattern-learning.js';
 import { SQLitePatternStore } from './storage/stores/sqlite-store.js';
 import { CacheManager } from './engine/cache-manager.js';
 import { HealthChecker } from './engine/health-checker.js';
+import { ResponseSizeManager } from './safety/response-size-manager.js';
 import { serverLogger } from './engine/logger.js';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
@@ -41,6 +42,7 @@ const server = new Server(
 let toolRegistry: ToolRegistry;
 let learningEngine: PatternLearningEngine;
 let healthChecker: HealthChecker;
+let responseSizeManager: ResponseSizeManager;
 
 /**
  * Initialize the server with configuration
@@ -99,8 +101,13 @@ async function initializeServer() {
     );
     serverLogger.info('Health checker initialized');
 
+    // Initialize response size manager
+    serverLogger.info('Initializing response size manager...');
+    responseSizeManager = new ResponseSizeManager();
+    serverLogger.info('Response size manager initialized');
+
     // Initialize tool registry
-    toolRegistry = new ToolRegistry(clientManager, learningEngine, healthChecker);
+    toolRegistry = new ToolRegistry(clientManager, learningEngine, healthChecker, responseSizeManager);
 
     const toolNames = toolRegistry.getToolNames();
     serverLogger.info(

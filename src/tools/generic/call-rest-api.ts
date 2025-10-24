@@ -2,6 +2,7 @@ import { z, ZodError } from 'zod';
 import type { APIClientManager } from '../../engine/client-manager.js';
 import type { HttpMethod } from '../../types/client.js';
 import type { AIFriendlyError } from '../../types/error.js';
+import type { ResponseSizeManager } from '../../safety/response-size-manager.js';
 import { ErrorHandler } from '../../engine/error-handler.js';
 
 /**
@@ -44,7 +45,10 @@ export interface CallRestApiResponse {
  * Makes authenticated REST API calls to registered services
  */
 export class CallRestApiTool {
-  constructor(private clientManager: APIClientManager) {}
+  constructor(
+    private clientManager: APIClientManager,
+    private responseSizeManager?: ResponseSizeManager
+  ) {}
 
   /**
    * Get tool definition for MCP
@@ -172,6 +176,47 @@ LIMITATIONS:
       // Substitute path parameters
       const path = this.substitutePath(validatedInput.path, validatedInput.pathParams);
 
+      // Estimate response size if manager available
+      if (this.responseSizeManager) {
+        const estimate = this.responseSizeManager.estimateResponseSize({
+          service: validatedInput.service,
+          method: validatedInput.method,
+          path,
+          queryParams: validatedInput.queryParams,
+          body: validatedInput.body,
+        });
+
+        // If recommendation is to abort, return error
+        if (estimate.recommendation === 'abort') {
+          const aiError = ErrorHandler.enhance(
+            'RESPONSE_TOO_LARGE',
+            `API call would exceed safe token limit (estimated: ${estimate.estimatedTokens} tokens)`,
+            {
+              service: validatedInput.service,
+              tool: 'call_rest_api',
+              userIntent: 'make REST API call',
+              input: validatedInput,
+              additionalContext: {
+                estimatedTokens: estimate.estimatedTokens,
+                suggestedChanges: estimate.suggestedChanges,
+              },
+            }
+          );
+
+          return {
+            success: false,
+            statusCode: 0,
+            headers: {},
+            requestDetails: {
+              url: path,
+              method: validatedInput.method,
+              duration: Date.now() - startTime,
+            },
+            error: aiError,
+          };
+        }
+      }
+
       // Execute request
       const response = await this.clientManager.executeRequest(validatedInput.service, {
         method: validatedInput.method as HttpMethod,
@@ -183,6 +228,18 @@ LIMITATIONS:
 
       // Format response
       if (response.success) {
+        // Track actual response size if manager available
+        if (this.responseSizeManager && response.data) {
+          const actualTokens = Math.ceil(JSON.stringify(response.data).length / 4);
+          this.responseSizeManager.trackActualSize({
+            service: validatedInput.service,
+            method: validatedInput.method,
+            path,
+            queryParams: validatedInput.queryParams,
+            body: validatedInput.body,
+          }, actualTokens);
+        }
+
         return {
           success: true,
           statusCode: response.status,

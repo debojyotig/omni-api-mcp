@@ -9,9 +9,11 @@ import { GetServiceStatsTool } from './learning/service-stats.js';
 import { GetSystemHealthTool } from './diagnostic/get-system-health.js';
 import { InterpretApiResponseTool } from './diagnostic/interpret-api-response.js';
 import { SummarizeMultiApiResultsTool } from './diagnostic/summarize-results.js';
+import { GetResponseStatisticsTool } from './safety/get-response-statistics.js';
 import type { APIClientManager } from '../engine/client-manager.js';
 import type { PatternLearningEngine } from '../engine/pattern-learning.js';
 import type { HealthChecker } from '../engine/health-checker.js';
+import type { ResponseSizeManager } from '../safety/response-size-manager.js';
 import { toolLogger } from '../engine/logger.js';
 import { logToolExecution } from '../middleware/logging-interceptor.js';
 
@@ -39,7 +41,8 @@ export class ToolRegistry {
   constructor(
     private clientManager: APIClientManager,
     private learningEngine?: PatternLearningEngine,
-    private healthChecker?: HealthChecker
+    private healthChecker?: HealthChecker,
+    private responseSizeManager?: ResponseSizeManager
   ) {
     this.registerBuiltInTools();
   }
@@ -49,14 +52,14 @@ export class ToolRegistry {
    */
   private registerBuiltInTools(): void {
     // Register call_rest_api tool
-    const callRestApiTool = new CallRestApiTool(this.clientManager);
+    const callRestApiTool = new CallRestApiTool(this.clientManager, this.responseSizeManager);
     this.registerTool(
       CallRestApiTool.getDefinition(),
       (input) => callRestApiTool.execute(input)
     );
 
     // Register call_graphql tool
-    const callGraphQLTool = new CallGraphQLTool(this.clientManager);
+    const callGraphQLTool = new CallGraphQLTool(this.clientManager, this.responseSizeManager);
     this.registerTool(
       CallGraphQLTool.getDefinition(),
       (input) => callGraphQLTool.execute(input)
@@ -114,6 +117,16 @@ export class ToolRegistry {
       this.registerTool(
         GetSystemHealthTool.getDefinition(),
         (input) => getSystemHealthTool.execute(input)
+      );
+    }
+
+    // Register safety tools if response size manager is available
+    if (this.responseSizeManager) {
+      // Register get_response_statistics tool
+      const getResponseStatisticsTool = new GetResponseStatisticsTool(this.responseSizeManager);
+      this.registerTool(
+        GetResponseStatisticsTool.getDefinition(),
+        (input) => getResponseStatisticsTool.execute(input)
       );
     }
 

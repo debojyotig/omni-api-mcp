@@ -1,6 +1,7 @@
 import { z, ZodError } from 'zod';
 import type { APIClientManager } from '../../engine/client-manager.js';
 import type { AIFriendlyError } from '../../types/error.js';
+import type { ResponseSizeManager } from '../../safety/response-size-manager.js';
 import { ErrorHandler } from '../../engine/error-handler.js';
 
 /**
@@ -43,7 +44,10 @@ export interface CallGraphQLResponse {
  * Executes GraphQL queries and mutations against registered services
  */
 export class CallGraphQLTool {
-  constructor(private clientManager: APIClientManager) {}
+  constructor(
+    private clientManager: APIClientManager,
+    private responseSizeManager?: ResponseSizeManager
+  ) {}
 
   /**
    * Get tool definition for MCP
@@ -127,6 +131,46 @@ LIMITATIONS:
       // Get GraphQL client for the service
       const client = this.clientManager.getGraphQLClient(validatedInput.service);
 
+      // Estimate response size if manager available
+      if (this.responseSizeManager) {
+        const estimate = this.responseSizeManager.estimateResponseSize({
+          service: validatedInput.service,
+          method: 'POST',
+          path: '/graphql',
+          body: {
+            query: validatedInput.query,
+            variables: validatedInput.variables,
+          },
+        });
+
+        // If recommendation is to abort, return error
+        if (estimate.recommendation === 'abort') {
+          const aiError = ErrorHandler.enhance(
+            'RESPONSE_TOO_LARGE',
+            `GraphQL query would exceed safe token limit (estimated: ${estimate.estimatedTokens} tokens)`,
+            {
+              service: validatedInput.service,
+              tool: 'call_graphql',
+              userIntent: 'execute GraphQL query',
+              input: validatedInput,
+              additionalContext: {
+                estimatedTokens: estimate.estimatedTokens,
+                suggestedChanges: estimate.suggestedChanges,
+              },
+            }
+          );
+
+          return {
+            success: false,
+            aiError,
+            requestDetails: {
+              operationName: validatedInput.operationName,
+              duration: Date.now() - startTime,
+            },
+          };
+        }
+      }
+
       // Execute the GraphQL query
       const response = await client.query({
         query: validatedInput.query,
@@ -172,6 +216,20 @@ LIMITATIONS:
             duration,
           },
         };
+      }
+
+      // Track actual response size if manager available
+      if (this.responseSizeManager && response.data) {
+        const actualTokens = Math.ceil(JSON.stringify(response.data).length / 4);
+        this.responseSizeManager.trackActualSize({
+          service: validatedInput.service,
+          method: 'POST',
+          path: '/graphql',
+          body: {
+            query: validatedInput.query,
+            variables: validatedInput.variables,
+          },
+        }, actualTokens);
       }
 
       // Success response
