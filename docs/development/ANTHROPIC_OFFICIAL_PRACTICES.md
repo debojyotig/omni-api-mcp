@@ -58,16 +58,20 @@
 **Our Implementation**:
 
 ```bash
-# Session start
-./scripts/start-session.sh
+# Just start Claude Code - CLAUDE.md auto-loads automatically
+# Check current status:
+cat .claude-code/CHECKPOINT.md
 
 # User prompt to Claude Code:
-"Read current checkpoint, explore relevant files, then create a plan for implementing Response Size Manager"
+"I'm starting Workstream 1A: Response Size Manager.
+Read: .claude-code/checkpoints/checkpoint-1a.md
+Read: docs/features/ENHANCEMENT_RESPONSE_SIZE_MANAGEMENT.md
+Create a plan using TodoWrite, then implement with TDD."
 
 # Claude reads:
-# - CLAUDE.md (automatic)
-# - .claude-code/CHECKPOINT.md (explicit)
-# - docs/ENHANCEMENT_RESPONSE_SIZE_MANAGEMENT.md (explicit)
+# - CLAUDE.md (automatic - no action needed)
+# - .claude-code/checkpoints/checkpoint-1a.md (explicit)
+# - docs/features/ENHANCEMENT_RESPONSE_SIZE_MANAGEMENT.md (explicit)
 # - src/safety/ (exploration)
 
 # Claude creates plan (using TodoWrite)
@@ -379,11 +383,13 @@ Please start recovery process.
 **What**: `.claude-code/checkpoints/` directory with task lists
 **How**: Update checkpoint file as you complete tasks
 
-### Session Logs
+### Audit Trail
 
-**Why**: Audit trail of all sessions, decisions, and progress
-**What**: `.claude-code/sessions/` with timestamped logs
-**How**: Auto-created by `start-session.sh` script
+**Why**: Track all development sessions, decisions, and progress
+**What**: Git commit history with checkpoint references
+**How**: Frequent commits with descriptive messages referencing checkpoints
+**Example**: `git commit -m "feat: add size predictor [Checkpoint 1A.1]"`
+**View history**: `git log --oneline -- [file/directory]`
 
 ### Progress Dashboard
 
@@ -411,7 +417,7 @@ Please start recovery process.
 | **Test-Driven Development** | Anthropic Official | ✅ Tests before code |
 | **Long Context Tips** | Anthropic Docs | ✅ Docs at top, XML tags |
 | **Checkpoint System** | Custom | ✅ Granular task tracking |
-| **Session Logs** | Custom | ✅ Audit trail |
+| **Git Commit History** | Standard Practice | ✅ Audit trail via commits |
 | **Workstream Coordination** | Custom | ✅ Parallel development |
 
 ---
@@ -419,24 +425,31 @@ Please start recovery process.
 ## 10. Quick Reference
 
 ### Essential Files (Claude Reads Automatically)
-- `CLAUDE.md` - Project context (automatic)
-- `.claude-code/CHECKPOINT.md` - Current work
-- `.claude-code/sessions/latest.md` - Last session
+- `CLAUDE.md` - Project context (auto-loaded by Claude Code)
+- `.claude-code/CHECKPOINT.md` - Current workstream status
+- `.claude-code/PROGRESS.md` - Overall progress dashboard
+- `.claude-code/checkpoints/checkpoint-[X].md` - Detailed task lists
 
 ### Essential Commands
 ```bash
-# Verify state
+# Check current status
+cat .claude-code/CHECKPOINT.md
 git status
+git branch
+
+# Verify state before starting
 npm test
+npm run lint
+npm run build
 
-# Start session
-./scripts/start-session.sh
+# View recent work
+git log --oneline -10
 
-# Check context
-./scripts/check-context.sh
+# Check documentation status (if editing docs)
+./scripts/check-docs-status.sh
 
-# End session
-./scripts/end-session.sh
+# Commit with checkpoint reference
+git commit -m "feat: ... [Checkpoint 1A.1]"
 ```
 
 ### Session Workflow

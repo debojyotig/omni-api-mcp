@@ -463,72 +463,61 @@ See: checkpoint-[next].md
 
 ---
 
-## Session Management Commands
+## Session Management
 
-### For Claude Code User
+### Starting a Development Session
 
-Create these helper scripts:
+**No scripts needed** - Just start Claude Code and use the existing infrastructure:
 
-**start-session.sh**
 ```bash
-#!/bin/bash
-# Creates a new session log
+# Check current status
+cat .claude-code/CHECKPOINT.md  # What workstream am I on?
+git status                       # Any uncommitted changes?
+git branch                       # What branch am I on?
 
-SESSION_ID=$(date +%Y-%m-%d-%H%M)
-SESSION_FILE=".claude-code/sessions/${SESSION_ID}.md"
+# Check recent work
+git log --oneline -10           # What was done recently?
 
-cat > "$SESSION_FILE" <<EOF
-# Session $SESSION_ID
-
-## Date: $(date)
-## Checkpoint Start: $(cat .claude-code/CHECKPOINT.md | grep "Current Checkpoint" | cut -d: -f2)
-
-## Work Completed
--
-
-## Files Modified
--
-
-## Decisions Made
--
-
-## For Next Session
--
-EOF
-
-ln -sf "$SESSION_FILE" .claude-code/sessions/latest.md
-echo "Session $SESSION_ID started. Log: $SESSION_FILE"
+# Verify clean state
+npm test                        # Do tests pass?
 ```
 
-**end-session.sh**
-```bash
-#!/bin/bash
-# Finalizes current session
+**Then tell Claude Code:**
+```
+I'm starting work on [Workstream Name].
 
-echo "Finalizing session..."
-git status > /tmp/git-status.txt
-echo "Files changed:" >> .claude-code/sessions/latest.md
-cat /tmp/git-status.txt >> .claude-code/sessions/latest.md
+Current context:
+- CLAUDE.md will auto-load (no action needed)
+- Current checkpoint: .claude-code/CHECKPOINT.md
+- Detailed tasks: .claude-code/checkpoints/checkpoint-[X].md
 
-echo "Session ended. Review: .claude-code/sessions/latest.md"
+Please read the checkpoint and create a development plan.
 ```
 
-**check-context.sh**
-```bash
-#!/bin/bash
-# Quick context check for Claude Code
+### During Development
 
-echo "=== Current Context ==="
-echo ""
-echo "Project: $(basename $(pwd))"
-echo "Branch: $(git branch --show-current)"
-echo ""
-echo "=== Current Checkpoint ==="
-cat .claude-code/CHECKPOINT.md
-echo ""
-echo "=== Last Session ==="
-head -n 20 .claude-code/sessions/latest.md
+**Commit frequently with checkpoint references:**
+```bash
+git commit -m "feat: implement X [Checkpoint 1A.1]"
+git commit -m "test: add Y tests [Checkpoint 1A.2]"
+git commit -m "docs: document Z [Checkpoint 1A.8]"
 ```
+
+### Ending a Session
+
+**No scripts needed** - Just ensure everything is committed:
+
+```bash
+# Commit any remaining work
+git status
+git add .
+git commit -m "wip: checkpoint progress [Checkpoint 1A.3]"
+
+# View what was done this session
+git log --oneline --since="2 hours ago"
+```
+
+**Audit trail = Git commit history** - All work is tracked in git with checkpoint references
 
 ---
 
@@ -537,39 +526,42 @@ head -n 20 .claude-code/sessions/latest.md
 ### Starting New Session
 
 ```
-I'm resuming development of the omni-api/omni-agent system.
+I'm resuming development on [Project: omni-api-mcp | omni-agent].
 
 Context:
-- Read: docs/MASTER_CONTEXT.md
-- Read: .claude-code/CHECKPOINT.md
-- Read: .claude-code/sessions/latest.md
+- CLAUDE.md will auto-load (no action needed)
+- Current checkpoint: .claude-code/CHECKPOINT.md
+- Detailed tasks: .claude-code/checkpoints/checkpoint-[X].md
+- Recent work: git log --oneline -10
 
 Task: Continue from current checkpoint.
 
 Please:
 1. Verify current state (git status, npm test)
-2. Review what was last completed
-3. Continue with next task in checkpoint
-4. Update checkpoint file as you progress
+2. Review recent commits (git log --oneline -10)
+3. Read current checkpoint
+4. Continue with next task
+5. Commit frequently with checkpoint references
 ```
 
 ### Starting Parallel Workstream
 
 ```
-I want to work on a parallel workstream while another session is active.
+I want to work on a parallel workstream: [Workstream Name].
 
 Context:
-- Read: docs/MASTER_CONTEXT.md
-- Read: .claude-code/workstreams.md
+- CLAUDE.md will auto-load (no action needed)
+- Workstreams available: .claude-code/PROGRESS.md
+- Workstream tasks: .claude-code/checkpoints/checkpoint-[X].md
 
-Task: Start workstream [X]
+Task: Start workstream [X] on new feature branch.
 
 Please:
-1. Verify workstream is available (not claimed)
-2. Claim workstream (update claims.md)
-3. Read workstream checkpoint
-4. Start work on workstream tasks
-5. Update workstream checkpoint as you progress
+1. Create feature branch: git checkout -b feature/[name]
+2. Read workstream checkpoint
+3. Create development plan (use TodoWrite)
+4. Start work on first task
+5. Commit frequently with checkpoint references
 ```
 
 ### Recovering from Crash
