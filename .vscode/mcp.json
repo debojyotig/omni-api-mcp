@@ -1,0 +1,12 @@
+{
+	"servers": {
+		"omni-tools": {
+			"type": "stdio",
+			"command": "node",
+			"args": [
+				"/Users/debojyoti.ghosh/code/omni-api-mcp/dist/index.js"
+			]
+		}
+	},
+	"inputs": []
+}

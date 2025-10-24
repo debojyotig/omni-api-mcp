@@ -1,0 +1,9 @@
+{
+    "chat.mcp.serverSampling": {
+        "omni-api-mcp/.vscode/mcp.json: omni-tools": {
+            "allowedModels": [
+                "copilot/claude-3.5-sonnet"
+            ]
+        }
+    }
+}
