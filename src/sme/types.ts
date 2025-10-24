@@ -286,3 +286,71 @@ export interface LoaderOptions {
   cache?: boolean;
   validate?: boolean;
 }
+
+// ============================================================================
+// Query Parsing Types
+// ============================================================================
+
+export interface TagFilter {
+  key: string;
+  value: string;
+  operator?: 'AND' | 'OR' | 'NOT' | 'IN' | 'NOT IN';
+}
+
+export interface ParsedMetricsQuery {
+  aggregation: string | null;
+  metric: string | null;
+  tagFilters: TagFilter[];
+  rollup?: {
+    method: string;
+    time: number;
+  };
+  arithmetic?: string;
+  rawQuery: string;
+}
+
+export interface ParsedAttribute {
+  name: string;
+  operator: ':' | ':>' | ':<' | ':>=' | ':<=' | ':!=';
+  value: string;
+  isCustom: boolean; // true if prefixed with @
+}
+
+export interface ParsedApmQuery {
+  attributes: ParsedAttribute[];
+  booleanOperators: Array<'AND' | 'OR' | 'NOT'>;
+  rawQuery: string;
+}
+
+export interface Token {
+  type: 'aggregation' | 'metric' | 'tag' | 'attribute' | 'operator' | 'value' | 'separator';
+  value: string;
+  position: number;
+}
+
+// ============================================================================
+// Validation Types
+// ============================================================================
+
+export interface ValidationError {
+  field: string;
+  error: string;
+  suggestion: string;
+  correctedValue?: string;
+  severity: 'critical' | 'warning' | 'info';
+  position?: number;
+}
+
+export interface ValidationResult {
+  valid: boolean;
+  errors: ValidationError[];
+  warnings: ValidationError[];
+  correctedQuery?: string;
+  queryType?: 'metrics' | 'apm' | 'logs';
+}
+
+export interface ValidationContext {
+  knowledgeBase: KnowledgeBase;
+  queryType: 'metrics' | 'apm' | 'logs';
+  strict?: boolean;
+}
