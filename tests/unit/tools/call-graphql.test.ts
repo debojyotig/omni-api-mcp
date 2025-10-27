@@ -248,7 +248,7 @@ describe('CallGraphQLTool', () => {
 
       expect(response.success).toBe(false);
       expect(response.errors).toBeDefined();
-      expect(response.errors?.[0].message).toContain('not a GraphQL service');
+      expect(response.errors?.[0].message).toContain('does not support GraphQL');
     });
 
     it('should handle validation errors', async () => {

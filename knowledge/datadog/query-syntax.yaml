@@ -213,8 +213,6 @@ query_languages:
       example: "service:web-api env:production @http.status_code:500"
 
     reserved_attributes:
-      description: Reserved attributes can be used without @ prefix
-
       - name: service
         description: Name of the service
         type: string

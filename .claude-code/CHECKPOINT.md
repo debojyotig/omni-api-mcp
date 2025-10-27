@@ -1,8 +1,60 @@
-# Current Checkpoint: Phase 1, Workstream 1A - Response Size Management
+# Current Checkpoint: Phase 2H-A - MCP Foundation Fixes
 
-## Status: ✅ Completed (2025-10-24)
+## Status: ✅ COMPLETED (2025-10-27)
 
 ## What Was Accomplished
+
+### Phase 2H-A: MCP Foundation Fixes ✅ COMPLETED
+
+**Branch**: `feature/checkpoint-2h-a-error-handling`
+**Dependencies**: None (foundation work)
+**Status**: ✅ Completed
+**Checkpoint**: `.claude-code/checkpoints/checkpoint-2h-a.md`
+**Tag**: `checkpoint-2h-a`
+**Commit**: `d5f567c`
+
+**CRITICAL**: Fixed agent hallucination and pattern pollution bugs:
+- ✅ Agent tries GraphQL for Datadog → now gets clear WRONG_API_TYPE error
+- ✅ Empty patterns saved as "successful" → now filtered out
+- ✅ Tool descriptions don't state API types → now documented
+
+**What Was Fixed**:
+- ✅ Task 1: GraphQL wrong API type error handler
+  - Added WRONG_API_TYPE error code
+  - Lists available GraphQL services (countries, spacex)
+  - Suggests call_rest_api as alternative
+  - Location: [src/tools/generic/call-graphql.ts:272-321](src/tools/generic/call-graphql.ts#L272-L321)
+
+- ✅ Task 2: Pattern validation (reject empty/error results)
+  - Added isPatternWorthSaving() validation method
+  - Rejects empty arrays, error objects, null/undefined
+  - Only saves patterns with actual data
+  - Location: [src/engine/pattern-learning.ts:503-555](src/engine/pattern-learning.ts#L503-L555)
+
+- ✅ Task 3: Document API types in tool descriptions
+  - call_rest_api lists REST services, warns against GraphQL
+  - call_graphql lists GraphQL services, warns about errors
+  - Location: [src/tools/generic/call-rest-api.ts](src/tools/generic/call-rest-api.ts), [call-graphql.ts](src/tools/generic/call-graphql.ts)
+
+**Test Results**:
+- ✅ TypeScript compilation: Clean build
+- ✅ All 905 tests passing
+- ✅ 6 tests fixed for new behavior
+
+**Downstream Impact**:
+- ✅ Unblocks omni-agent checkpoint-2h-b
+- ✅ Agent efficiency improved
+- ✅ No breaking changes (additive only)
+
+**Files Changed**:
+- Modified: src/engine/error-codes.ts (added WRONG_API_TYPE, RESPONSE_TOO_LARGE)
+- Modified: src/engine/pattern-learning.ts (added validation)
+- Modified: src/tools/generic/call-graphql.ts (error handler)
+- Modified: src/tools/generic/call-rest-api.ts (documentation)
+- Modified: tests/unit/engine/pattern-learning.test.ts (test fixes)
+- Modified: tests/unit/tools/call-graphql.test.ts (test fixes)
+
+---
 
 ### Workstream 1A: Response Size Management ✅
 
@@ -55,23 +107,28 @@ All design and planning documentation has been created:
 ## Current State
 
 **Project**: omni-api-mcp (MCP server)
-**Phase**: Phase 1 - Foundation (25% complete, 1/4 workstreams done)
-**Next Work**: Workstream 1B - SME System (recommended)
-**Tests**: 686 passing (31 new from 1A)
-**Branch**: `main` (1A merged)
+**Phase**: Phase 2H-A - Foundation Fixes ✅ COMPLETED
+**Latest Work**: Checkpoint 2H-A (Error handling & pattern validation)
+**Tests**: 905 passing
+**Branch**: `feature/checkpoint-2h-a-error-handling`
+**Tag**: `checkpoint-2h-a`
+**Downstream**: Ready for omni-agent checkpoint-2h-b
 
 ## What's Next
 
-Ready to begin implementation! Choose one of these workstreams to start:
+### Ready to Push to Remote 🚀
 
-### Phase 1: Foundation (3 workstreams remaining)
+```bash
+# Push the changes and tag
+git push origin feature/checkpoint-2h-a-error-handling --tags
 
-**Workstream 1A: Response Size Management** ✅ COMPLETED
-- ✅ Implemented response size prediction
-- ✅ Auto-optimization of API requests
-- ✅ Crash prevention system
-- **Checkpoint**: .claude-code/checkpoints/checkpoint-1a.md
-- **Status**: Merged to main, tagged `checkpoint-1a`
+# Optional: Merge to main
+git checkout main
+git merge feature/checkpoint-2h-a-error-handling
+git push origin main
+```
+
+### Option 1: Start Workstream 1B (SME System)
 
 **Workstream 1B: Service Matter Expert (SME) System**
 - Knowledge base loader (uses existing 2,442-line DataDog knowledge base)
@@ -80,32 +137,12 @@ Ready to begin implementation! Choose one of these workstreams to start:
 - 4 new MCP tools (validate, suggest, explain, capabilities)
 - **Checkpoint**: .claude-code/checkpoints/checkpoint-1b.md
 
-**Workstream 1C: API Response Helpers**
-- interpret_api_response tool
-- summarize_multi_api_results tool
-- Response quality analysis
-- **Checkpoint**: .claude-code/checkpoints/checkpoint-1c.md
-
-**Workstream 1D: Testing & Documentation**
-- Integration tests for existing tools
-- API documentation
-- Example usage guides
-- **Checkpoint**: .claude-code/checkpoints/checkpoint-1d.md
-
-## How to Start Next Session
-
-### Option 1: Start Workstream 1B (Recommended Next)
-
 ```bash
 # Create feature branch
 git checkout -b feature/sme-system
 
 # Start Claude Code (CLAUDE.md auto-loads)
-# Check current status:
-cat .claude-code/CHECKPOINT.md
-git status
-
-# Prompt Claude Code:
+# Prompt:
 "I'm starting Phase 1, Workstream 1B - SME System.
 
 Context:
@@ -118,43 +155,39 @@ Task: Implement SME System using TDD.
 Please read the checkpoint and start with Task 1 (Knowledge Base Loader)."
 ```
 
-### Option 2: Start Parallel Workstream
+### Option 2: Start Workstream 1C (API Response Helpers)
+
+**Workstream 1C: API Response Helpers**
+- interpret_api_response tool
+- summarize_multi_api_results tool
+- Response quality analysis
+- **Checkpoint**: .claude-code/checkpoints/checkpoint-1c.md
 
 ```bash
-# Create worktree for parallel work
-git worktree add ../omni-api-mcp-workstream-1b feature/pattern-learning
+# Create feature branch
+git checkout -b feature/api-helpers
 
-# In new terminal
-cd ../omni-api-mcp-workstream-1b
-
-# Start Claude Code (CLAUDE.md auto-loads)
-# Check status:
-cat .claude-code/CHECKPOINT.md
-
-# Prompt Claude Code:
-"I'm starting Phase 1, Workstream 1C - API Response Helpers (parallel).
+# Start Claude Code
+# Prompt:
+"I'm starting Phase 1, Workstream 1C - API Response Helpers.
 
 Context:
-- CLAUDE.md will auto-load (no action needed)
 - Detailed tasks: .claude-code/checkpoints/checkpoint-1c.md (to be created)
 
-Task: Implement API Response Helpers using TDD.
-Please read the checkpoint and create a development plan."
+Task: Implement API Response Helpers using TDD."
 ```
 
-### Option 3: Continue Planning
+### Option 3: Continue with Testing & Documentation
 
-```bash
-# If you want to refine design before implementation
-# Prompt Claude Code:
-"Review all design documents and create detailed technical specs for Phase 1.
-Focus on: Response Size Manager, Pattern Learning, API Helpers.
-Output: Detailed technical specifications with code interfaces."
-```
+**Workstream 1D: Testing & Documentation**
+- Integration tests for existing tools
+- API documentation
+- Example usage guides
+- **Checkpoint**: .claude-code/checkpoints/checkpoint-1d.md
 
 ## Prerequisites Checklist
 
-Before starting implementation:
+Before starting next implementation:
 
 - [x] Design documents complete
 - [x] CLAUDE.md created (auto-loaded context)
@@ -162,7 +195,7 @@ Before starting implementation:
 - [x] Git repository initialized
 - [x] Dependencies installed: `npm install` ✓
 - [x] Build working: `npm run build` ✓
-- [x] Tests passing: `npm test` ✓ (686 tests)
+- [x] Tests passing: `npm test` ✓ (905 tests)
 
 ## Verification Commands
 
@@ -177,7 +210,7 @@ npm install
 # Build project
 npm run build
 
-# Run existing tests
+# Run tests
 npm test
 
 # Check TypeScript
@@ -190,7 +223,7 @@ npm run lint
 ## Context for Next Session
 
 You have complete freedom to:
-1. Start any workstream (1A, 1B, 1C, or 1D)
+1. Start any workstream (1B, 1C, or 1D)
 2. Work in parallel (multiple Claude Code instances)
 3. Continue planning (refine technical specs)
 4. Set up additional tooling (if needed)
@@ -201,6 +234,7 @@ All context is in CLAUDE.md (auto-loaded) and design documents.
 
 ---
 
-**Last Updated**: 2025-10-24
-**Current Checkpoint**: checkpoint-1a (completed ✅)
+**Last Updated**: 2025-10-27
+**Current Checkpoint**: checkpoint-2h-a (completed ✅)
+**Previous Checkpoint**: checkpoint-1a (completed ✅)
 **Next Checkpoint**: .claude-code/checkpoints/checkpoint-1b.md (SME System)

@@ -58,11 +58,22 @@ export class CallRestApiTool {
       name: 'call_rest_api',
       description: `Makes a REST API call to any registered service with automatic authentication.
 
+SUPPORTED SERVICES (REST only):
+- datadog - Monitoring and observability platform
+- github - Repository and code management
+- jsonplaceholder - Testing API
+- httpbin - HTTP testing service
+- coingecko, coinbase, coincap - Cryptocurrency data
+- tmdb - Movie database
+- (See get_service_stats for full list)
+
 WHEN TO USE:
-- User asks for specific data from a known service (e.g., "get Bitcoin price from CoinGecko")
-- You need to fetch, create, update, or delete resources via REST API
+- User asks for specific data from a REST service (NOT GraphQL services)
 - After discovering an endpoint with explore_rest_patterns
 - When you know the exact API endpoint path and service name
+
+WRONG TOOL:
+- For GraphQL services (countries, spacex), use call_graphql instead
 
 WHAT IT RETURNS:
 - success (boolean): Whether the API call succeeded

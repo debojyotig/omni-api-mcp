@@ -233,6 +233,25 @@ export const ERROR_CODES: Record<string, ErrorCodeMetadata> = {
     ],
   },
 
+  WRONG_API_TYPE: {
+    code: 'WRONG_API_TYPE',
+    category: 'validation',
+    severity: 'error',
+    messageTemplate: 'Service "{service}" uses {serviceType} API, not the requested API type',
+    defaultSuggestions: [
+      'Use the correct tool for the service API type',
+      'Check service capabilities with get_service_stats',
+      'Review available services for the requested API type',
+    ],
+    retryable: false,
+    alternativeTools: ['call_rest_api', 'call_graphql', 'get_service_stats'],
+    commonCauses: [
+      'Using call_graphql with REST service',
+      'Using call_rest_api with GraphQL service',
+      'Misunderstanding service capabilities',
+    ],
+  },
+
   // ===== API Errors =====
   API_ERROR: {
     code: 'API_ERROR',
@@ -286,6 +305,25 @@ export const ERROR_CODES: Record<string, ErrorCodeMetadata> = {
     commonCauses: [
       'Too many requests in short time',
       'Exceeded API quota',
+    ],
+  },
+
+  RESPONSE_TOO_LARGE: {
+    code: 'RESPONSE_TOO_LARGE',
+    category: 'api',
+    severity: 'error',
+    messageTemplate: 'API response would exceed safe token limit',
+    defaultSuggestions: [
+      'Use more specific query filters',
+      'Reduce the time range for time-series data',
+      'Use pagination with smaller page sizes',
+      'Use aggregate endpoints instead of detailed search',
+    ],
+    retryable: false,
+    commonCauses: [
+      'Query time range too broad',
+      'No filters applied to large dataset',
+      'Requesting too many results per page',
     ],
   },
 
