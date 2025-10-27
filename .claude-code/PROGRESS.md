@@ -1,7 +1,7 @@
 # Development Progress
 
-**Last Updated**: 2025-10-24
-**Overall Progress**: 25% (Phase 1: 1/4 workstreams complete)
+**Last Updated**: 2025-10-27
+**Overall Progress**: 30% (Phase 1: 2/4 workstreams complete + Phase 2H-A complete)
 
 ---
 
@@ -15,6 +15,47 @@
 - [x] ANTHROPIC_OFFICIAL_PRACTICES.md - Best practices integration
 - [x] CLAUDE.md - Project context
 - [x] .claude-code infrastructure - Checkpoints, sessions, workstreams
+
+---
+
+## Phase 2H-A: MCP Foundation Fixes ✅ 100% Complete
+
+**Status**: Completed
+**Checkpoint**: .claude-code/checkpoints/checkpoint-2h-a.md
+**Priority**: 🔴 Critical (Fixes agent hallucinations)
+**Completed**: 2025-10-27
+**Duration**: 4 hours
+
+**Context**: This was a critical bug-fix phase that addressed agent hallucination issues where agents would attempt GraphQL queries on REST services and receive vague errors, leading to confusion and wasted API calls.
+
+**Tasks**:
+- [x] Task 1: Add GraphQL wrong API type error handler
+- [x] Task 2: Add pattern validation (reject empty/error results)
+- [x] Task 3: Document API types in tool descriptions
+- [x] Fix test failures (6 tests updated)
+- [x] Build and verify compilation
+- [x] Commit and tag
+
+**Branch**: `feature/checkpoint-2h-a-error-handling`
+**Commits**: 2 commits
+**Tag**: `checkpoint-2h-a`
+**Files Modified**: 8 files
+**Tests Status**: 905 tests passing (6 tests fixed)
+**Lines of Code**: ~200 lines added
+
+**Key Deliverables**:
+- ✅ WRONG_API_TYPE error code with clear guidance
+- ✅ Available GraphQL services listed in errors (countries, spacex)
+- ✅ Pattern validation to prevent empty result pollution
+- ✅ Tool descriptions document REST vs GraphQL
+- ✅ RESPONSE_TOO_LARGE error code added
+- ✅ isPatternWorthSaving() validation method
+
+**Impact**:
+- ✅ Agent no longer gets vague errors when trying GraphQL on REST services
+- ✅ Pattern database no longer polluted with empty results
+- ✅ Tool descriptions clearly communicate API types
+- ✅ Unblocks omni-agent checkpoint-2h-b
 
 ---
 
@@ -39,9 +80,10 @@
 
 **Branch**: `feature/response-size-manager` (ready to merge)
 **Commits**: 10 commits
+**Tag**: `checkpoint-1a`
 **Files Created**: 5 new files
 **Files Modified**: 5 files
-**Tests Added**: 31 tests (686 total passing)
+**Tests Added**: 31 tests (905 total passing)
 **Lines of Code**: ~1,080 lines added
 
 **Key Deliverables**:
@@ -161,11 +203,19 @@
 
 ## Velocity Metrics
 
-**Checkpoints Completed**: 1 (Checkpoint 1A)
-**Average Checkpoint Duration**: 1 day (Checkpoint 1A)
+**Checkpoints Completed**: 2 (Checkpoint 1A, Checkpoint 2H-A)
+**Average Checkpoint Duration**:
+  - Checkpoint 1A: 1 day (full feature)
+  - Checkpoint 2H-A: 4 hours (bug fixes)
 **Estimated Total Duration**: 8-10 weeks
 **Target Completion**: TBD
-**Current Pace**: On track (1A completed in 1 day)
+**Current Pace**: On track
+  - Foundation work: 2 checkpoints in 4 days
+  - Bug fix velocity: 4 hours (efficient)
+
+**Recent Completions**:
+- 2025-10-27: Checkpoint 2H-A ✅ (4 hours)
+- 2025-10-24: Checkpoint 1A ✅ (1 day)
 
 ---
 
@@ -205,4 +255,20 @@ cat .claude-code/CHECKPOINT.md
 
 # See last session
 git log --oneline -10
+
+# See all checkpoint tags
+git tag -l | grep checkpoint
 ```
+
+---
+
+## Next Steps
+
+1. **Push checkpoint-2h-a** to remote
+   ```bash
+   git push origin feature/checkpoint-2h-a-error-handling --tags
+   ```
+
+2. **Notify omni-agent team** - checkpoint-2h-b is unblocked
+
+3. **Start Workstream 1B** (SME System) - recommended next step
