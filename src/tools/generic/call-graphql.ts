@@ -57,11 +57,19 @@ export class CallGraphQLTool {
       name: 'call_graphql',
       description: `Executes a GraphQL query or mutation against a registered service with automatic authentication.
 
+SUPPORTED SERVICES (GraphQL only):
+- countries - Country information (public API)
+- spacex - Space missions and launches (public API)
+
 WHEN TO USE:
 - User asks for data from a GraphQL API (e.g., "get country information", "list SpaceX launches")
 - After using introspect_graphql_schema to discover available fields
 - When you need to fetch related data in a single request (GraphQL strength)
 - For mutations that create/update data via GraphQL
+
+WRONG TOOL:
+- For REST services (datadog, github, etc.), use call_rest_api instead
+- If you try a REST service with this tool, you'll get WRONG_API_TYPE error
 
 WHAT IT RETURNS:
 - success (boolean): Whether the GraphQL query executed successfully
@@ -260,6 +268,58 @@ LIMITATIONS:
               extensions: {
                 validationErrors: error.errors,
               },
+            },
+          ],
+          aiError,
+          requestDetails: {
+            duration,
+          },
+        };
+      }
+
+      // Handle wrong API type errors (GraphQL attempted on REST service)
+      if (error instanceof Error && error.message.includes('not a GraphQL service')) {
+        const availableServices = this.clientManager.getAvailableGraphQLServices();
+
+        // Extract service name and type from error
+        const serviceMatch = error.message.match(/Service is not a GraphQL service: (\w+) \(type: (\w+)\)/);
+        const serviceName = serviceMatch ? serviceMatch[1] : 'unknown';
+        const serviceType = serviceMatch ? serviceMatch[2] : 'unknown';
+
+        const aiError = ErrorHandler.enhance(
+          'WRONG_API_TYPE',
+          `Service "${serviceName}" does not support GraphQL - it only supports ${serviceType.toUpperCase()} API`,
+          {
+            service: serviceName,
+            tool: 'call_graphql',
+            userIntent: 'execute GraphQL query',
+            input: input as any,
+            availableServices: availableServices,
+            additionalContext: {
+              serviceType,
+              availableGraphQLServices: availableServices,
+              recommendation: serviceType === 'rest' ?
+                `Use call_rest_api tool instead to query ${serviceName}` :
+                `${serviceName} does not support API queries`,
+            }
+          },
+          error
+        );
+
+        return {
+          success: false,
+          errors: [
+            {
+              message: `Service "${serviceName}" does not support GraphQL - use ${serviceType.toUpperCase()} API instead`,
+              extensions: {
+                serviceType,
+                availableGraphQLServices: availableServices.length > 0 ?
+                  `GraphQL is only available for: ${availableServices.join(', ')}` :
+                  'No GraphQL services are currently available',
+                suggestion: serviceType === 'rest' ?
+                  `Use call_rest_api instead` :
+                  `Service does not support API queries`
+              }
             },
           ],
           aiError,

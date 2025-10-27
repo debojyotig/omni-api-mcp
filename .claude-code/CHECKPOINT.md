@@ -1,8 +1,35 @@
-# Current Checkpoint: Phase 1, Workstream 1A - Response Size Management
+# Current Checkpoint: Phase 2H-A - MCP Foundation Fixes
 
-## Status: ✅ Completed (2025-10-24)
+## Status: ⏳ Ready to Start (Critical priority - blocks omni-agent checkpoint-2h-b)
 
 ## What Was Accomplished
+
+### Phase 2H-A: MCP Foundation Fixes ⏳ Ready to Start
+
+**Branch**: `feature/checkpoint-2h-a-error-handling`
+**Dependencies**: None (foundation work)
+**Status**: Ready to Start
+**Checkpoint**: `.claude-code/checkpoints/checkpoint-2h-a.md`
+
+**CRITICAL**: This fixes agent hallucination and pattern pollution bugs:
+- ❌ Agent tries GraphQL for Datadog → gets vague error
+- ❌ Empty patterns saved as "successful" → pollutes database
+- ❌ Tool descriptions don't state API types → confusion
+
+**What This Will Fix**:
+- [ ] Task 1: GraphQL wrong API type error handler
+- [ ] Task 2: Pattern validation (reject empty/error results)
+- [ ] Task 3: Document API types in tool descriptions
+
+**Downstream Impact**:
+- Blocks omni-agent checkpoint-2h-b
+- Agent efficiency improvements depend on these fixes
+- No breaking changes (additive only)
+
+**Expected Results**:
+- GraphQL error: `WRONG_API_TYPE` with available services list
+- Pattern pollution: 0 (filters out empty/error results)
+- Tool clarity: Documents REST vs GraphQL explicitly
 
 ### Workstream 1A: Response Size Management ✅
 
@@ -55,14 +82,17 @@ All design and planning documentation has been created:
 ## Current State
 
 **Project**: omni-api-mcp (MCP server)
-**Phase**: Phase 1 - Foundation (25% complete, 1/4 workstreams done)
-**Next Work**: Workstream 1B - SME System (recommended)
-**Tests**: 686 passing (31 new from 1A)
-**Branch**: `main` (1A merged)
+**Phase**: Phase 2H-A - Foundation Fixes (Critical priority)
+**Next Work**: Checkpoint 2H-A (Error handling & pattern validation)
+**Tests**: 686 passing
+**Branch**: Will create `feature/checkpoint-2h-a-error-handling`
+**Downstream**: Blocks omni-agent checkpoint-2h-b
 
 ## What's Next
 
-Ready to begin implementation! Choose one of these workstreams to start:
+### Checkpoint 2H-A Ready! ⏳
+
+**CRITICAL**: This blocks omni-agent checkpoint-2h-b. Start immediately.
 
 ### Phase 1: Foundation (3 workstreams remaining)
 
@@ -94,7 +124,48 @@ Ready to begin implementation! Choose one of these workstreams to start:
 
 ## How to Start Next Session
 
-### Option 1: Start Workstream 1B (Recommended Next)
+### Priority: Start Checkpoint 2H-A (Critical)
+
+```bash
+# 1. Read the checkpoint
+cat .claude-code/checkpoints/checkpoint-2h-a.md
+
+# 2. Create feature branch
+git checkout -b feature/checkpoint-2h-a-error-handling
+
+# 3. Follow tasks 1-3 in checkpoint-2h-a.md
+# Task 1: Fix GraphQL wrong API type error
+# Task 2: Add pattern validation
+# Task 3: Document API types in tool descriptions
+
+# 4. Test
+npm run build
+npm test  # If tests exist
+npm start  # Start server
+
+# 5. Commit and tag
+git commit -m "fix: improve error handling and pattern validation (checkpoint-2h-a)"
+git tag checkpoint-2h-a
+git push origin feature/checkpoint-2h-a-error-handling --tags
+
+# 6. Notify omni-agent team
+# They can now start checkpoint-2h-b
+```
+
+**Prompt for Claude Code**:
+```
+I'm starting Checkpoint 2H-A - MCP Foundation Fixes.
+
+Context:
+- Read .claude-code/checkpoints/checkpoint-2h-a.md for full details
+- This fixes agent hallucination bugs (GraphQL on REST services)
+- This blocks omni-agent checkpoint-2h-b (they're waiting on us)
+
+Task: Implement checkpoint-2h-a tasks 1-3.
+Please read the checkpoint and start with Task 1 (GraphQL error handler).
+```
+
+### Option 1: Start Workstream 1B (For Later)
 
 ```bash
 # Create feature branch

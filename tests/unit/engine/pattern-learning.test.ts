@@ -119,7 +119,8 @@ describe('PatternLearningEngine', () => {
           method: 'GET',
           path: '/api/orders/{id}',
           expectedStatus: 200,
-        },
+          response: { id: '123', status: 'pending' },
+        } as any,
         success: true,
         responseTime: 150,
       };
@@ -143,7 +144,8 @@ describe('PatternLearningEngine', () => {
         pattern: {
           query: 'query GetProduct($id: ID!) { product(id: $id) { name } }',
           operationName: 'GetProduct',
-        },
+          response: { data: { product: { name: 'Test Product' } } },
+        } as any,
         success: true,
         responseTime: 200,
       };
@@ -185,7 +187,8 @@ describe('PatternLearningEngine', () => {
           method: 'GET',
           path: '/api/orders/123',
           expectedStatus: 200,
-        },
+          response: { id: '123', status: 'pending' },
+        } as any,
         success: true,
         responseTime: 150,
       };
@@ -213,7 +216,8 @@ describe('PatternLearningEngine', () => {
           method: 'GET',
           path: '/api/orders/{id}',
           expectedStatus: 200,
-        },
+          response: { id: '123', status: 'pending' },
+        } as any,
         success: true,
         responseTime: 150,
       };
@@ -234,7 +238,8 @@ describe('PatternLearningEngine', () => {
           method: 'GET',
           path: '/api/orders/{id}',
           expectedStatus: 200,
-        },
+          response: { id: '123', status: 'pending' },
+        } as any,
         success: true,
         responseTime: 150,
       };

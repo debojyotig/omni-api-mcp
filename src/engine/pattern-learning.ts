@@ -144,7 +144,7 @@ export class PatternLearningEngine {
     }
 
     // If auto-save is enabled and interaction was successful, save as new pattern
-    if (this.config.autoSave && context.success) {
+    if (this.config.autoSave && context.success && this.isPatternWorthSaving(context)) {
       const pattern = this.createPatternFromInteraction(context, patternId);
       await this.savePattern(pattern);
       return patternId;
@@ -498,5 +498,59 @@ export class PatternLearningEngine {
       const pattern = context.pattern as GraphQLPattern;
       return `GraphQL query/mutation on ${context.service} service`;
     }
+  }
+
+  /**
+   * Check if a pattern is worth saving
+   * Rejects empty results, error responses, and null data
+   * @param context - Interaction context
+   * @returns true if pattern should be saved, false otherwise
+   */
+  private isPatternWorthSaving(context: InteractionContext): boolean {
+    // Don't save if no response data
+    if (!context.pattern) {
+      return false;
+    }
+
+    // For REST patterns, check response data
+    if (context.apiType === 'rest') {
+      const restPattern = context.pattern as RestPattern;
+
+      // Check if response exists in pattern
+      const response = (restPattern as any).response;
+
+      // Reject null/undefined
+      if (response === null || response === undefined) {
+        return false;
+      }
+
+      // Reject empty arrays
+      if (Array.isArray(response) && response.length === 0) {
+        return false;
+      }
+
+      // Reject error objects
+      if (response.error || response.errors) {
+        return false;
+      }
+
+      // Reject empty objects (no keys)
+      if (typeof response === 'object' && Object.keys(response).length === 0) {
+        return false;
+      }
+    }
+
+    // For GraphQL patterns, check data field
+    if (context.apiType === 'graphql') {
+      const gqlPattern = context.pattern as GraphQLPattern;
+      const response = (gqlPattern as any).response;
+
+      // Reject if no data or errors present
+      if (!response || !response.data || response.errors) {
+        return false;
+      }
+    }
+
+    return true;
   }
 }
