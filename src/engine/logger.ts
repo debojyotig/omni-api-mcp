@@ -66,6 +66,11 @@ export function createLogger(config?: LoggerConfig): PinoLogger {
       remove: true, // Remove instead of masking
     },
 
+    // Error serialization
+    serializers: {
+      error: pino.stdSerializers.err,
+    },
+
     // Formatters for better structure
     formatters: {
       level: (label) => {
