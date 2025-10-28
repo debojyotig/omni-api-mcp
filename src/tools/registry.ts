@@ -10,15 +10,10 @@ import { GetSystemHealthTool } from './diagnostic/get-system-health.js';
 import { InterpretApiResponseTool } from './diagnostic/interpret-api-response.js';
 import { SummarizeMultiApiResultsTool } from './diagnostic/summarize-results.js';
 import { GetResponseStatisticsTool } from './safety/get-response-statistics.js';
-import { ValidateQueryTool } from './sme/validate-query.js';
-import { SuggestQueryTool } from './sme/suggest-query.js';
-import { ExplainQueryTool } from './sme/explain-query.js';
-import { GetServiceCapabilitiesTool } from './sme/get-service-capabilities.js';
 import type { APIClientManager } from '../engine/client-manager.js';
 import type { PatternLearningEngine } from '../engine/pattern-learning.js';
 import type { HealthChecker } from '../engine/health-checker.js';
 import type { ResponseSizeManager } from '../safety/response-size-manager.js';
-import type { KnowledgeBase } from '../sme/types.js';
 import { toolLogger } from '../engine/logger.js';
 import { logToolExecution } from '../middleware/logging-interceptor.js';
 
@@ -47,8 +42,7 @@ export class ToolRegistry {
     private clientManager: APIClientManager,
     private learningEngine?: PatternLearningEngine,
     private healthChecker?: HealthChecker,
-    private responseSizeManager?: ResponseSizeManager,
-    private knowledgeBase?: KnowledgeBase
+    private responseSizeManager?: ResponseSizeManager
   ) {
     this.registerBuiltInTools();
   }
@@ -149,36 +143,11 @@ export class ToolRegistry {
       (input) => summarizeMultiApiResultsTool.execute(input)
     );
 
-    // Register SME tools if knowledge base is available
-    if (this.knowledgeBase) {
-      // Register validate_query tool
-      const validateQueryTool = new ValidateQueryTool(this.knowledgeBase);
-      this.registerTool(
-        validateQueryTool.getDefinition(),
-        (input) => validateQueryTool.execute(input as any)
-      );
-
-      // Register suggest_query tool
-      const suggestQueryTool = new SuggestQueryTool(this.knowledgeBase);
-      this.registerTool(
-        suggestQueryTool.getDefinition(),
-        (input) => suggestQueryTool.execute(input as any)
-      );
-
-      // Register explain_query tool
-      const explainQueryTool = new ExplainQueryTool(this.knowledgeBase);
-      this.registerTool(
-        explainQueryTool.getDefinition(),
-        (input) => explainQueryTool.execute(input as any)
-      );
-
-      // Register get_service_capabilities tool
-      const getServiceCapabilitiesTool = new GetServiceCapabilitiesTool(this.knowledgeBase);
-      this.registerTool(
-        getServiceCapabilitiesTool.getDefinition(),
-        (input) => getServiceCapabilitiesTool.execute(input as any)
-      );
-    }
+    // SME tools have been disabled to reduce overhead in MCP tool calling
+    // If needed in the future, they can be re-enabled by:
+    // 1. Adding knowledgeBase parameter to constructor
+    // 2. Uncommenting the registration block below
+    // 3. Re-enabling knowledge base loading in index.ts
   }
 
   /**
