@@ -116,19 +116,34 @@ All design and planning documentation has been created:
 
 ## What's Next
 
-### Ready to Push to Remote 🚀
+### Option 1: 🚀 Start Phase 3 - Generic Investigation Framework (RECOMMENDED)
+
+**Phase 3** transforms omni-api-mcp into intelligent API orchestration layer for universal investigations.
+
+**Next Checkpoint**: WS1 - Dataset Discovery & Service Catalog
+- **Duration**: 1 week
+- **Priority**: Critical Path (foundation for entire framework)
+- **Checkpoint**: [checkpoint-ws1-dataset-discovery.md](checkpoints/checkpoint-ws1-dataset-discovery.md)
+- **Details**: See [PROGRESS.md Phase 3 section](PROGRESS.md#phase-3-generic-investigation-framework-🆕-0)
 
 ```bash
-# Push the changes and tag
-git push origin feature/checkpoint-2h-a-error-handling --tags
+# Create feature branch
+git checkout -b feature/ws1-dataset-discovery
 
-# Optional: Merge to main
-git checkout main
-git merge feature/checkpoint-2h-a-error-handling
-git push origin main
+# Start Claude Code
+# Prompt:
+"I'm starting Phase 3, Workstream WS1 - Dataset Discovery & Service Catalog.
+
+Context:
+- Detailed tasks: .claude-code/checkpoints/checkpoint-ws1-dataset-discovery.md
+- Part of Generic Investigation Framework
+- See PROGRESS.md Phase 3 section
+
+Task: Implement WS1 (Dataset Discovery) using TDD.
+Please read the checkpoint and start with Task 1 (discover_datasets tool)."
 ```
 
-### Option 1: Start Workstream 1B (SME System)
+### Option 2: Continue Phase 1 - Workstream 1B (SME System)
 
 **Workstream 1B: Service Matter Expert (SME) System**
 - Knowledge base loader (uses existing 2,442-line DataDog knowledge base)
@@ -136,17 +151,17 @@ git push origin main
 - Smart query suggester (intent → query)
 - 4 new MCP tools (validate, suggest, explain, capabilities)
 - **Checkpoint**: .claude-code/checkpoints/checkpoint-1b.md
+- **Note**: Can run in parallel with WS1
 
 ```bash
 # Create feature branch
 git checkout -b feature/sme-system
 
-# Start Claude Code (CLAUDE.md auto-loads)
+# Start Claude Code
 # Prompt:
 "I'm starting Phase 1, Workstream 1B - SME System.
 
 Context:
-- CLAUDE.md will auto-load (no action needed)
 - Detailed tasks: .claude-code/checkpoints/checkpoint-1b.md
 - Feature spec: docs/features/FEATURE_SERVICE_SME_SYSTEM.md
 - Existing knowledge base: knowledge/datadog/ (2,442 lines)
@@ -155,7 +170,7 @@ Task: Implement SME System using TDD.
 Please read the checkpoint and start with Task 1 (Knowledge Base Loader)."
 ```
 
-### Option 2: Start Workstream 1C (API Response Helpers)
+### Option 3: Continue Phase 1 - Workstream 1C (API Response Helpers)
 
 **Workstream 1C: API Response Helpers**
 - interpret_api_response tool
@@ -163,27 +178,9 @@ Please read the checkpoint and start with Task 1 (Knowledge Base Loader)."
 - Response quality analysis
 - **Checkpoint**: .claude-code/checkpoints/checkpoint-1c.md
 
-```bash
-# Create feature branch
-git checkout -b feature/api-helpers
+### Recommendation
 
-# Start Claude Code
-# Prompt:
-"I'm starting Phase 1, Workstream 1C - API Response Helpers.
-
-Context:
-- Detailed tasks: .claude-code/checkpoints/checkpoint-1c.md (to be created)
-
-Task: Implement API Response Helpers using TDD."
-```
-
-### Option 3: Continue with Testing & Documentation
-
-**Workstream 1D: Testing & Documentation**
-- Integration tests for existing tools
-- API documentation
-- Example usage guides
-- **Checkpoint**: .claude-code/checkpoints/checkpoint-1d.md
+**Start WS1 (Dataset Discovery)** - This is the foundation for the Generic Investigation Framework and has highest priority. It enables omni-agent to dynamically discover ANY configured service, unlocking the full vision of universal investigations.
 
 ## Prerequisites Checklist
 
@@ -230,11 +227,11 @@ You have complete freedom to:
 
 All context is in CLAUDE.md (auto-loaded) and design documents.
 
-**Recommended**: Start with Workstream 1B (SME System) to unlock the existing 2,442-line DataDog knowledge base and provide proactive query guidance to users.
+**Recommended**: Start with **WS1 (Dataset Discovery)** to build the foundation for the Generic Investigation Framework. This unlocks universal investigations across ANY configured service.
 
 ---
 
-**Last Updated**: 2025-10-27
+**Last Updated**: 2025-10-28
 **Current Checkpoint**: checkpoint-2h-a (completed ✅)
 **Previous Checkpoint**: checkpoint-1a (completed ✅)
-**Next Checkpoint**: .claude-code/checkpoints/checkpoint-1b.md (SME System)
+**Next Checkpoint**: [checkpoint-ws1-dataset-discovery.md](checkpoints/checkpoint-ws1-dataset-discovery.md) (Phase 3 - Dataset Discovery) 🚀

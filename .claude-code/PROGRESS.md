@@ -262,13 +262,212 @@ git tag -l | grep checkpoint
 
 ---
 
+---
+
+## Phase 3: Generic Investigation Framework 🆕 0%
+
+**Estimated Duration**: 7 weeks (omni-api-mcp workstreams only)
+**Status**: ⏳ Planning Complete (Checkpoint files created, ready to start implementation)
+**Vision**: Transform omni-api-mcp into intelligent API orchestration layer for universal investigations
+
+### Framework Overview (omni-api-mcp scope)
+
+This phase implements the backend intelligence for the Generic Investigation Framework. omni-api-mcp provides:
+
+1. **Dataset Discovery** (WS1) - Dynamic service catalog with capabilities
+2. **Query Builder** (WS2) - Natural language to service-specific queries
+3. **Investigation Templates** (WS3) - Pre-defined workflows (zero planning)
+4. **Enhanced Correlation** (WS4) - Time-window, causal analysis, patterns
+5. **SME System** (WS8) - ML-based optimization (future)
+
+### Workstream WS1: Dataset Discovery & Service Catalog ⏳ 0%
+
+**Duration**: 1 week
+**Priority**: Critical Path (foundation)
+**Checkpoint**: [checkpoint-ws1-dataset-discovery.md](checkpoints/checkpoint-ws1-dataset-discovery.md)
+**Dependencies**: None
+
+**Goals**:
+- Create `discover_datasets` MCP tool
+- Enrich service metadata (capabilities, tags, data models)
+- Implement capability detection
+- Add service health checking
+- Build service catalog index
+
+**Tasks**:
+- [ ] Task 1: Create `discover_datasets` tool
+- [ ] Task 2: Enrich service metadata in services.json
+- [ ] Task 3: Implement capability detector
+- [ ] Task 4: Add service health checking
+- [ ] Task 5: Create service catalog index
+
+**Deliverable**: Dynamic dataset discovery enabling omni-agent to discover ANY configured service
+
+**Performance Targets**:
+- Discovery query: < 10ms (cached)
+- Memory: < 5MB for 30 services
+- Response size: < 10k tokens
+
+---
+
+### Workstream WS2: Query Builder Intelligence ⏳ 0%
+
+**Duration**: 2 weeks
+**Priority**: Critical Path
+**Checkpoint**: [checkpoint-ws2-query-builder.md](checkpoints/checkpoint-ws2-query-builder.md)
+**Dependencies**: WS1
+
+**Goals**:
+- Create `build_query` MCP tool (natural language → service queries)
+- Implement intent parser (keyword extraction + patterns)
+- Add service-specific templates (DataDog, GitHub, Stripe)
+- Auto-detect target service (>80% accuracy)
+- Query validation and confidence scoring
+
+**Tasks**:
+- [ ] Task 1: Create `build_query` tool
+- [ ] Task 2: Implement intent parser
+- [ ] Task 3: Service-specific templates (DataDog, GitHub, Stripe)
+- [ ] Task 4: Query builder core
+- [ ] Task 5: MCP tool integration
+
+**Deliverable**: Intelligent query builder translating natural language to API calls
+
+**Performance Targets**:
+- Query building: < 100ms
+- Template matching: < 10ms
+- Auto-service detection: >80% accuracy
+
+---
+
+### Workstream WS3: Investigation Templates ⏳ 0%
+
+**Duration**: 2 weeks
+**Priority**: High
+**Checkpoint**: [checkpoint-ws3-investigation-templates.md](checkpoints/checkpoint-ws3-investigation-templates.md)
+**Dependencies**: WS1, WS2
+
+**Goals**:
+- Design template system for reusable workflows
+- Implement 5 core templates:
+  1. error-investigation
+  2. feature-planning
+  3. data-inconsistency
+  4. performance-investigation
+  5. deployment-impact
+- Build template executor (zero-planning execution)
+- Add template discovery/execution tools
+
+**Tasks**:
+- [ ] Task 1: Design template system
+- [ ] Task 2: Implement 5 core templates
+- [ ] Task 3: Template executor
+- [ ] Task 4: Template discovery tool
+- [ ] Task 5: Template execution tool
+
+**Deliverable**: Pre-defined investigation templates (zero planning tokens)
+
+**Performance Targets**:
+- Template execution: 2-10 minutes
+- Step execution: < 5s per step
+
+---
+
+### Workstream WS4: Enhanced Correlation Engine ⏳ 0%
+
+**Duration**: 2 weeks
+**Priority**: High
+**Checkpoint**: [checkpoint-ws4-correlation-engine.md](checkpoints/checkpoint-ws4-correlation-engine.md)
+**Dependencies**: WS1, existing correlation tools
+
+**Goals**:
+- Add time-window correlation (events within time window)
+- Implement causal analysis (A failure → B timeout)
+- Add cross-service pattern detection
+- Implement confidence scoring
+- Support incremental/streaming correlation
+
+**Tasks**:
+- [ ] Task 1: Time-window correlation
+- [ ] Task 2: Causal analysis
+- [ ] Task 3: Cross-service pattern detection
+- [ ] Task 4: Confidence scoring
+- [ ] Task 5: Streaming correlation
+
+**Deliverable**: Enhanced correlation with temporal and causal analysis
+
+**Performance Targets**:
+- Correlation: < 500ms for 1000 events
+- Memory: < 50MB for 10k events
+
+---
+
+### Workstream WS8: SME System Implementation ⏳ 0%
+
+**Duration**: 3 weeks
+**Priority**: Low (Future - Phase 4)
+**Checkpoint**: [checkpoint-ws8-sme-system.md](checkpoints/checkpoint-ws8-sme-system.md)
+**Dependencies**: WS1, WS2, WS4
+
+**Goals**:
+- Integrate ONNX Runtime Web (enterprise-approved ML)
+- Implement semantic caching (46% token savings)
+- Add query similarity detection
+- Implement model routing (Haiku → Sonnet → Opus)
+- Enable offline embeddings
+
+**Tasks**:
+- [ ] Task 1: ONNX Runtime integration
+- [ ] Task 2: Semantic caching
+- [ ] Task 3: Query similarity detection
+- [ ] Task 4: Model routing
+- [ ] Task 5: Offline embeddings
+
+**Deliverable**: ML-based optimization (deferred to Phase 4)
+
+**Note**: This is optional optimization. Evaluate need after WS1-WS4 complete.
+
+---
+
+### Implementation Timeline (omni-api-mcp)
+
+**Week 1**: WS1 (Dataset Discovery)
+**Weeks 2-3**: WS2 (Query Builder)
+**Weeks 4-5**: WS3 (Investigation Templates)
+**Weeks 6-7**: WS4 (Enhanced Correlation)
+**Weeks 8-10**: WS8 (SME System - if needed)
+
+**Total**: 7 weeks core functionality, 10 weeks with ML optimization
+
+### Success Metrics
+
+- Dataset discovery: < 10ms, < 10k tokens
+- Query builder: >80% accuracy, < 100ms
+- Templates: 5 templates, < 5s per step
+- Correlation: < 500ms for 1000 events
+- Memory efficiency: < 50MB for large datasets
+
+### Integration with omni-agent
+
+omni-api-mcp provides MCP tools that omni-agent consumes:
+- `discover_datasets` → omni-agent discovers available services
+- `build_query` → omni-agent builds service queries from natural language
+- `execute_template` → omni-agent executes investigation workflows
+- `summarize_multi_api_results` → omni-agent correlates evidence
+
+omni-agent handles: UI, session management, evidence storage, LLM synthesis
+
+---
+
 ## Next Steps
 
-1. **Push checkpoint-2h-a** to remote
-   ```bash
-   git push origin feature/checkpoint-2h-a-error-handling --tags
-   ```
+1. **Current Priority**: Start **WS1 (Dataset Discovery)**
+   - Foundation for all other workstreams
+   - 1 week duration
+   - No dependencies
 
-2. **Notify omni-agent team** - checkpoint-2h-b is unblocked
+2. **Alternative**: Continue **Workstream 1B (SME System)** from Phase 1
+   - DataDog-specific knowledge base
+   - Can run in parallel with WS1
 
-3. **Start Workstream 1B** (SME System) - recommended next step
+3. **Recommendation**: Start WS1 (higher priority for Generic Investigation Framework)
