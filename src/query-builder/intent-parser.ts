@@ -68,13 +68,45 @@ export class IntentParser {
   private extractEntity(intentLower: string): string {
     // Common entities by service type
     const entities = [
-      // DataDog/Monitoring
-      { pattern: /\berrors?\b/, entity: 'error' },
+      // DataDog/Monitoring - APM
       { pattern: /\btraces?\b/, entity: 'trace' },
       { pattern: /\bspans?\b/, entity: 'span' },
+
+      // DataDog/Monitoring - RUM
+      { pattern: /\berrors?\b/, entity: 'error' },
+      { pattern: /\bevents?\b/, entity: 'event' },
+
+      // DataDog/Monitoring - Monitors
+      { pattern: /\bmonitors?\b/, entity: 'monitor' },
+      { pattern: /\balerts?\b/, entity: 'monitor' },
+
+      // DataDog/Monitoring - Metrics/Infrastructure - Kubernetes
+      { pattern: /\bkubernetes\b/, entity: 'kubernetes' },
+      { pattern: /\bk8s\b/, entity: 'kubernetes' },
+      { pattern: /\bpods?\b/, entity: 'pod' },
+      { pattern: /\bnodes?\b/, entity: 'node' },
+      { pattern: /\bcontainers?\b/, entity: 'kubernetes' },
+
+      // DataDog/Monitoring - Metrics/Infrastructure - Database
+      { pattern: /\bdatabases?\b/, entity: 'database' },
+      { pattern: /\bmysql\b/, entity: 'mysql' },
+      { pattern: /\bpostgres(?:ql)?\b/, entity: 'postgresql' },
+
+      // DataDog/Monitoring - Metrics/Infrastructure - Cache
+      { pattern: /\bcaches?\b/, entity: 'cache' },
+      { pattern: /\bredis\b/, entity: 'redis' },
+      { pattern: /\bmemcached?\b/, entity: 'memcached' },
+
+      // DataDog/Monitoring - General
       { pattern: /\bmetrics?\b/, entity: 'metric' },
       { pattern: /\blogs?\b/, entity: 'log' },
-      { pattern: /\bevents?\b/, entity: 'event' },
+      { pattern: /\bservices?\b/, entity: 'service' },
+
+      // DataDog/Monitoring - Dependencies
+      { pattern: /\bdependenc(?:y|ies)\b/, entity: 'dependency' },
+      { pattern: /\brelations?\b/, entity: 'relation' },
+      { pattern: /\bupstream\b/, entity: 'dependency' },
+      { pattern: /\bdownstream\b/, entity: 'dependency' },
 
       // GitHub
       { pattern: /\bcommits?\b/, entity: 'commit' },

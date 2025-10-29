@@ -1,8 +1,11 @@
 /**
  * DataDog Query Templates
  *
- * Pre-defined query templates for common DataDog API patterns.
- * These templates generate valid DataDog API queries from parsed intents.
+ * Pre-defined query templates for DataDog API patterns.
+ * Based on datadog-api-client-python repository structure.
+ *
+ * Focus: RUM, APM/Traces, Monitors, Metrics (Infrastructure), Service Dependencies
+ * All read-only operations.
  */
 
 import type { RestQuery, ParsedIntent } from '../../types/query-builder.js';
@@ -12,13 +15,37 @@ import type { RestQuery, ParsedIntent } from '../../types/query-builder.js';
  */
 export interface DataDogQueryParams {
   service?: string;
+  serviceName?: string;
   env?: string;
   timeRange: {
-    start: string;
-    end: string;
+    start: string;  // ISO 8601 format
+    end: string;    // ISO 8601 format
   };
   limit?: number;
+  metric?: string;  // For metrics queries (e.g., "system.cpu.user", "kubernetes.cpu.usage")
   [key: string]: any;
+}
+
+/**
+ * Convert ISO date to relative time format (e.g., "now-15m")
+ */
+function toRelativeTime(isoDate: string): string {
+  const now = new Date();
+  const target = new Date(isoDate);
+  const diffMs = now.getTime() - target.getTime();
+
+  // Convert to minutes/hours/days
+  const diffMinutes = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+
+  if (diffMinutes < 60) {
+    return `now-${diffMinutes}m`;
+  } else if (diffHours < 24) {
+    return `now-${diffHours}h`;
+  } else {
+    return `now-${diffDays}d`;
+  }
 }
 
 /**
@@ -26,224 +53,399 @@ export interface DataDogQueryParams {
  */
 export const DataDogTemplates = {
   /**
-   * Error Monitoring Templates
+   * RUM (Real User Monitoring) Templates
+   * API: v2/rum
    */
-  errorMonitoring: {
+  rum: {
     /**
-     * Search for HTTP 500 errors
+     * Search RUM events (errors, sessions, views, actions)
+     * POST /api/v2/rum/events/search
      */
-    http500Errors: (params: DataDogQueryParams): RestQuery => ({
-      method: 'GET',
-      path: '/api/v1/events',
-      queryParams: {
-        start: Math.floor(new Date(params.timeRange.start).getTime() / 1000),
-        end: Math.floor(new Date(params.timeRange.end).getTime() / 1000),
-        priority: 'normal',
-        sources: 'nagios,chef',
-        tags: [
-          params.service ? `service:${params.service}` : undefined,
-          params.env ? `env:${params.env}` : undefined,
-          'status:error',
-          'http.status_code:>=500'
-        ].filter(Boolean).join(',')
-      }
-    }),
+    searchEvents: (params: DataDogQueryParams, eventType = 'error'): RestQuery => {
+      const queryParts: string[] = [`@type:${eventType}`];
 
-    /**
-     * Search for HTTP 4xx errors
-     */
-    http4xxErrors: (params: DataDogQueryParams): RestQuery => ({
-      method: 'GET',
-      path: '/api/v1/events',
-      queryParams: {
-        start: Math.floor(new Date(params.timeRange.start).getTime() / 1000),
-        end: Math.floor(new Date(params.timeRange.end).getTime() / 1000),
-        priority: 'normal',
-        tags: [
-          params.service ? `service:${params.service}` : undefined,
-          params.env ? `env:${params.env}` : undefined,
-          'status:error',
-          'http.status_code:>=400',
-          'http.status_code:<500'
-        ].filter(Boolean).join(',')
+      if (params.service) {
+        queryParts.push(`service:${params.service}`);
       }
-    }),
-
-    /**
-     * Search for all errors (generic)
-     */
-    allErrors: (params: DataDogQueryParams): RestQuery => ({
-      method: 'GET',
-      path: '/api/v1/events',
-      queryParams: {
-        start: Math.floor(new Date(params.timeRange.start).getTime() / 1000),
-        end: Math.floor(new Date(params.timeRange.end).getTime() / 1000),
-        priority: 'normal',
-        tags: [
-          params.service ? `service:${params.service}` : undefined,
-          params.env ? `env:${params.env}` : undefined,
-          'status:error'
-        ].filter(Boolean).join(',')
+      if (params.env) {
+        queryParts.push(`env:${params.env}`);
       }
-    })
-  },
 
-  /**
-   * Performance Monitoring Templates
-   */
-  performance: {
-    /**
-     * Find slow requests (duration > threshold)
-     */
-    slowRequests: (params: DataDogQueryParams, thresholdMs = 1000): RestQuery => ({
-      method: 'GET',
-      path: '/api/v1/query',
-      queryParams: {
-        from: Math.floor(new Date(params.timeRange.start).getTime() / 1000),
-        to: Math.floor(new Date(params.timeRange.end).getTime() / 1000),
-        query: `avg:trace.servlet.request.duration{${[
-          params.service ? `service:${params.service}` : '*',
-          params.env ? `env:${params.env}` : undefined
-        ].filter(Boolean).join(',')}}by{resource_name}.rollup(avg, 60) > ${thresholdMs}`
-      }
-    }),
-
-    /**
-     * Average latency for a service
-     */
-    averageLatency: (params: DataDogQueryParams): RestQuery => ({
-      method: 'GET',
-      path: '/api/v1/query',
-      queryParams: {
-        from: Math.floor(new Date(params.timeRange.start).getTime() / 1000),
-        to: Math.floor(new Date(params.timeRange.end).getTime() / 1000),
-        query: `avg:trace.servlet.request.duration{${[
-          params.service ? `service:${params.service}` : '*',
-          params.env ? `env:${params.env}` : undefined
-        ].filter(Boolean).join(',')}}`
-      }
-    }),
-
-    /**
-     * P95 latency for a service
-     */
-    p95Latency: (params: DataDogQueryParams): RestQuery => ({
-      method: 'GET',
-      path: '/api/v1/query',
-      queryParams: {
-        from: Math.floor(new Date(params.timeRange.start).getTime() / 1000),
-        to: Math.floor(new Date(params.timeRange.end).getTime() / 1000),
-        query: `p95:trace.servlet.request.duration{${[
-          params.service ? `service:${params.service}` : '*',
-          params.env ? `env:${params.env}` : undefined
-        ].filter(Boolean).join(',')}}`
-      }
-    })
-  },
-
-  /**
-   * Log Query Templates
-   */
-  logs: {
-    /**
-     * Search error logs
-     */
-    errorLogs: (params: DataDogQueryParams): RestQuery => ({
-      method: 'POST',
-      path: '/api/v2/logs/events/search',
-      queryParams: {},
-      body: {
-        filter: {
-          query: [
-            params.service ? `service:${params.service}` : undefined,
-            params.env ? `env:${params.env}` : undefined,
-            'status:error'
-          ].filter(Boolean).join(' '),
-          from: params.timeRange.start,
-          to: params.timeRange.end
-        },
-        sort: 'timestamp',
-        page: {
-          limit: params.limit || 100
+      return {
+        method: 'POST',
+        path: '/api/v2/rum/events/search',
+        queryParams: {},
+        body: {
+          filter: {
+            from: toRelativeTime(params.timeRange.start),
+            to: 'now',
+            query: queryParts.join(' AND ')
+          },
+          options: {
+            timezone: 'GMT'
+          },
+          page: {
+            limit: params.limit || 25
+          },
+          sort: 'timestamp'
         }
-      }
-    }),
+      };
+    },
 
     /**
-     * Search logs by keyword
+     * Search RUM errors
+     * POST /api/v2/rum/events/search
      */
-    searchLogs: (params: DataDogQueryParams, keyword: string): RestQuery => ({
-      method: 'POST',
-      path: '/api/v2/logs/events/search',
-      queryParams: {},
-      body: {
-        filter: {
-          query: [
-            params.service ? `service:${params.service}` : undefined,
-            params.env ? `env:${params.env}` : undefined,
-            keyword
-          ].filter(Boolean).join(' '),
-          from: params.timeRange.start,
-          to: params.timeRange.end
-        },
-        sort: 'timestamp',
-        page: {
-          limit: params.limit || 100
-        }
+    searchErrors: (params: DataDogQueryParams): RestQuery => {
+      const queryParts: string[] = ['@type:error'];
+
+      if (params.service) {
+        queryParts.push(`service:${params.service}`);
       }
-    })
+      if (params.env) {
+        queryParts.push(`env:${params.env}`);
+      }
+
+      return {
+        method: 'POST',
+        path: '/api/v2/rum/events/search',
+        queryParams: {},
+        body: {
+          filter: {
+            from: toRelativeTime(params.timeRange.start),
+            to: 'now',
+            query: queryParts.join(' AND ')
+          },
+          options: {
+            timezone: 'GMT'
+          },
+          page: {
+            limit: params.limit || 100
+          },
+          sort: 'timestamp'
+        }
+      };
+    },
+
+    /**
+     * Aggregate RUM events
+     * POST /api/v2/rum/analytics/aggregate
+     */
+    aggregateEvents: (params: DataDogQueryParams, metric = '@view.time_spent'): RestQuery => {
+      const queryParts: string[] = ['@type:view'];
+
+      if (params.service) {
+        queryParts.push(`service:${params.service}`);
+      }
+      if (params.env) {
+        queryParts.push(`env:${params.env}`);
+      }
+
+      return {
+        method: 'POST',
+        path: '/api/v2/rum/analytics/aggregate',
+        queryParams: {},
+        body: {
+          compute: [
+            {
+              aggregation: 'pc90',  // 90th percentile
+              metric: metric,
+              type: 'total'
+            }
+          ],
+          filter: {
+            from: toRelativeTime(params.timeRange.start),
+            to: 'now',
+            query: queryParts.join(' AND ')
+          },
+          options: {
+            timezone: 'GMT'
+          },
+          page: {
+            limit: params.limit || 25
+          }
+        }
+      };
+    }
   },
 
   /**
-   * Metrics Templates
+   * APM (Application Performance Monitoring) Templates
+   * API: v2/spans
+   */
+  apm: {
+    /**
+     * Search APM traces/spans
+     * POST /api/v2/spans/events/search
+     */
+    searchSpans: (params: DataDogQueryParams, query = '*'): RestQuery => {
+      const queryParts: string[] = [query];
+
+      if (params.service) {
+        queryParts.push(`service:${params.service}`);
+      }
+      if (params.env) {
+        queryParts.push(`env:${params.env}`);
+      }
+
+      return {
+        method: 'POST',
+        path: '/api/v2/spans/events/search',
+        queryParams: {},
+        body: {
+          data: {
+            attributes: {
+              filter: {
+                from: toRelativeTime(params.timeRange.start),
+                query: queryParts.join(' AND '),
+                to: 'now'
+              },
+              options: {
+                timezone: 'GMT'
+              },
+              page: {
+                limit: params.limit || 25
+              },
+              sort: 'timestamp_ascending'
+            },
+            type: 'search_request'
+          }
+        }
+      };
+    },
+
+    /**
+     * Aggregate APM spans (for metrics like error rate, latency)
+     * POST /api/v2/spans/analytics/aggregate
+     */
+    aggregateSpans: (params: DataDogQueryParams, aggregation = 'count'): RestQuery => {
+      const queryParts: string[] = ['*'];
+
+      if (params.service) {
+        queryParts.push(`service:${params.service}`);
+      }
+      if (params.env) {
+        queryParts.push(`env:${params.env}`);
+      }
+
+      return {
+        method: 'POST',
+        path: '/api/v2/spans/analytics/aggregate',
+        queryParams: {},
+        body: {
+          data: {
+            attributes: {
+              compute: [
+                {
+                  aggregation: aggregation,
+                  interval: '5m',
+                  type: 'timeseries'
+                }
+              ],
+              filter: {
+                from: toRelativeTime(params.timeRange.start),
+                query: queryParts.join(' AND '),
+                to: 'now'
+              }
+            },
+            type: 'aggregate_request'
+          }
+        }
+      };
+    },
+
+    /**
+     * Get APM service definitions (list all services)
+     * GET /api/v2/services/definitions
+     */
+    listServices: (params: DataDogQueryParams): RestQuery => {
+      return {
+        method: 'GET',
+        path: '/api/v2/services/definitions',
+        queryParams: {
+          'page[size]': params.limit || 100,
+          'page[number]': 0,
+          schema_version: 'v2.1'
+        }
+      };
+    }
+  },
+
+  /**
+   * Monitors Templates
+   * API: v1/monitor
+   */
+  monitors: {
+    /**
+     * Search monitors
+     * GET /api/v1/monitor/search
+     */
+    searchMonitors: (params: DataDogQueryParams, status?: string): RestQuery => {
+      const queryParts: string[] = [];
+
+      if (status) {
+        queryParts.push(`status:${status}`);
+      }
+      if (params.service) {
+        queryParts.push(`service:${params.service}`);
+      }
+      if (params.env) {
+        queryParts.push(`env:${params.env}`);
+      }
+
+      return {
+        method: 'GET',
+        path: '/api/v1/monitor/search',
+        queryParams: {
+          query: queryParts.length > 0 ? queryParts.join(' ') : undefined,
+          page: 0,
+          per_page: params.limit || 30,
+          sort: 'status,asc'
+        }
+      };
+    },
+
+    /**
+     * Search monitors by status (alert, warn, no data, ok)
+     * GET /api/v1/monitor/search
+     */
+    searchByStatus: (params: DataDogQueryParams, status: 'alert' | 'warn' | 'no data' | 'ok'): RestQuery => {
+      return DataDogTemplates.monitors.searchMonitors(params, status);
+    }
+  },
+
+  /**
+   * Metrics Templates (Infrastructure: Kubernetes, Database, Cache, etc.)
+   * API: v2/query/timeseries
    */
   metrics: {
     /**
-     * Query time-series metric
+     * Query infrastructure metrics timeseries
+     * POST /api/v2/query/timeseries
+     *
+     * Common metrics:
+     * - Kubernetes: kubernetes.cpu.usage, kubernetes.memory.usage, kubernetes.pods.running
+     * - Database: mysql.performance.queries, postgresql.connections
+     * - Cache: redis.net.instantaneous_ops_per_sec, memcached.hits
      */
-    queryMetric: (params: DataDogQueryParams, metricName: string): RestQuery => ({
-      method: 'GET',
-      path: '/api/v1/query',
-      queryParams: {
-        from: Math.floor(new Date(params.timeRange.start).getTime() / 1000),
-        to: Math.floor(new Date(params.timeRange.end).getTime() / 1000),
-        query: `avg:${metricName}{${[
-          params.service ? `service:${params.service}` : '*',
-          params.env ? `env:${params.env}` : undefined
-        ].filter(Boolean).join(',')}}`
+    queryTimeseries: (params: DataDogQueryParams, metricQuery?: string): RestQuery => {
+      // Default to CPU usage if no metric specified
+      const query = metricQuery || (params.metric ? `avg:${params.metric}{*}` : 'avg:system.cpu.user{*}');
+
+      // Add service/env filters to query
+      let finalQuery = query;
+      if (params.service || params.env) {
+        const tags: string[] = [];
+        if (params.service) tags.push(`service:${params.service}`);
+        if (params.env) tags.push(`env:${params.env}`);
+        // Replace {*} with specific tags
+        finalQuery = query.replace('{*}', `{${tags.join(',')}}`);
       }
-    }),
+
+      return {
+        method: 'POST',
+        path: '/api/v2/query/timeseries',
+        queryParams: {},
+        body: {
+          data: {
+            attributes: {
+              formulas: [
+                {
+                  formula: 'query1',
+                  limit: {
+                    count: params.limit || 10,
+                    order: 'desc'
+                  }
+                }
+              ],
+              from: new Date(params.timeRange.start).getTime(),
+              queries: [
+                {
+                  data_source: 'metrics',
+                  query: finalQuery,
+                  name: 'query1'
+                }
+              ],
+              to: new Date(params.timeRange.end).getTime(),
+              interval: 5000  // 5 second intervals
+            },
+            type: 'timeseries_request'
+          }
+        }
+      };
+    },
 
     /**
-     * List active metrics
+     * Query Kubernetes metrics
+     * POST /api/v2/query/timeseries
      */
-    listMetrics: (params: DataDogQueryParams): RestQuery => ({
-      method: 'GET',
-      path: '/api/v1/metrics',
-      queryParams: {
-        from: Math.floor(new Date(params.timeRange.start).getTime() / 1000)
-      }
-    })
+    queryKubernetes: (params: DataDogQueryParams, metric = 'kubernetes.cpu.usage'): RestQuery => {
+      return DataDogTemplates.metrics.queryTimeseries(params, `avg:${metric}{*} by {kube_cluster_name}`);
+    },
+
+    /**
+     * Query Database metrics
+     * POST /api/v2/query/timeseries
+     */
+    queryDatabase: (params: DataDogQueryParams, metric = 'mysql.performance.queries'): RestQuery => {
+      return DataDogTemplates.metrics.queryTimeseries(params, `avg:${metric}{*} by {host}`);
+    },
+
+    /**
+     * Query Cache metrics (Redis, Memcached)
+     * POST /api/v2/query/timeseries
+     */
+    queryCache: (params: DataDogQueryParams, metric = 'redis.net.instantaneous_ops_per_sec'): RestQuery => {
+      return DataDogTemplates.metrics.queryTimeseries(params, `avg:${metric}{*} by {host}`);
+    }
   },
 
   /**
-   * Trace Templates
+   * Service Dependency Templates
+   * API: v2/catalog
    */
-  traces: {
+  dependencies: {
     /**
-     * Search traces
+     * List service dependencies (upstream/downstream)
+     * GET /api/v2/catalog/relation
      */
-    searchTraces: (params: DataDogQueryParams): RestQuery => ({
-      method: 'GET',
-      path: '/api/v1/traces',
-      queryParams: {
-        start: Math.floor(new Date(params.timeRange.start).getTime() / 1000),
-        end: Math.floor(new Date(params.timeRange.end).getTime() / 1000),
-        service: params.service,
-        env: params.env,
-        limit: params.limit || 100
+    listRelations: (params: DataDogQueryParams): RestQuery => {
+      return {
+        method: 'GET',
+        path: '/api/v2/catalog/relation',
+        queryParams: {
+          'page[offset]': 0,
+          'page[limit]': params.limit || 100
+        }
+      };
+    },
+
+    /**
+     * List catalog entities (services with metadata)
+     * GET /api/v2/catalog/entity
+     */
+    listEntities: (params: DataDogQueryParams): RestQuery => {
+      const queryParams: Record<string, any> = {
+        'page[offset]': 0,
+        'page[limit]': params.limit || 100
+      };
+
+      // Filter by service name if provided
+      if (params.serviceName) {
+        queryParams['filter[name]'] = params.serviceName;
       }
-    })
+
+      // Filter by kind (service, application, etc.)
+      if (params.kind) {
+        queryParams['filter[kind]'] = params.kind;
+      }
+
+      return {
+        method: 'GET',
+        path: '/api/v2/catalog/entity',
+        queryParams
+      };
+    }
   }
 };
 
@@ -255,49 +457,79 @@ export function matchDataDogTemplate(intent: ParsedIntent): {
   template: (params: DataDogQueryParams) => RestQuery;
   category: string;
 } | null {
-  // Match HTTP 500 errors
-  if (
-    intent.entity === 'error' &&
-    intent.filters.some(f => f.field === 'http.status_code' && f.value >= 500)
-  ) {
-    return {
-      template: DataDogTemplates.errorMonitoring.http500Errors,
-      category: 'error-monitoring'
-    };
-  }
-
-  // Match HTTP 4xx errors
-  if (
-    intent.entity === 'error' &&
-    intent.filters.some(f => f.field === 'http.status_code' && f.value >= 400 && f.value < 500)
-  ) {
-    return {
-      template: DataDogTemplates.errorMonitoring.http4xxErrors,
-      category: 'error-monitoring'
-    };
-  }
-
-  // Match generic errors
+  // Match RUM errors
   if (intent.entity === 'error' && intent.action === 'search') {
     return {
-      template: DataDogTemplates.errorMonitoring.allErrors,
-      category: 'error-monitoring'
+      template: DataDogTemplates.rum.searchErrors,
+      category: 'rum'
     };
   }
 
-  // Match error logs
-  if (intent.entity === 'log' && intent.filters.some(f => f.field === 'status' || f.value === 'error')) {
+  // Match APM spans/traces
+  if (intent.entity === 'span' || intent.entity === 'trace') {
+    if (intent.action === 'aggregate' || intent.action === 'count') {
+      return {
+        template: DataDogTemplates.apm.aggregateSpans,
+        category: 'apm'
+      };
+    }
     return {
-      template: DataDogTemplates.logs.errorLogs,
-      category: 'logs'
+      template: DataDogTemplates.apm.searchSpans,
+      category: 'apm'
     };
   }
 
-  // Match traces
-  if (intent.entity === 'trace') {
+  // Match APM service definitions
+  if (intent.entity === 'service' && intent.action === 'list') {
     return {
-      template: DataDogTemplates.traces.searchTraces,
-      category: 'traces'
+      template: DataDogTemplates.apm.listServices,
+      category: 'apm'
+    };
+  }
+
+  // Match monitor search
+  if (intent.entity === 'monitor') {
+    return {
+      template: DataDogTemplates.monitors.searchMonitors,
+      category: 'monitors'
+    };
+  }
+
+  // Match metrics queries
+  if (intent.entity === 'metric') {
+    return {
+      template: DataDogTemplates.metrics.queryTimeseries,
+      category: 'metrics'
+    };
+  }
+
+  // Match infrastructure-specific queries
+  if (intent.entity === 'kubernetes' || intent.entity === 'pod' || intent.entity === 'node') {
+    return {
+      template: DataDogTemplates.metrics.queryKubernetes,
+      category: 'metrics'
+    };
+  }
+
+  if (intent.entity === 'database' || intent.entity === 'mysql' || intent.entity === 'postgresql') {
+    return {
+      template: DataDogTemplates.metrics.queryDatabase,
+      category: 'metrics'
+    };
+  }
+
+  if (intent.entity === 'cache' || intent.entity === 'redis' || intent.entity === 'memcached') {
+    return {
+      template: DataDogTemplates.metrics.queryCache,
+      category: 'metrics'
+    };
+  }
+
+  // Match service dependencies
+  if (intent.entity === 'dependency' || intent.entity === 'relation') {
+    return {
+      template: DataDogTemplates.dependencies.listRelations,
+      category: 'dependencies'
     };
   }
 
