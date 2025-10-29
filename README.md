@@ -14,6 +14,7 @@
 
 Think of it as **API Gateway for AI Agents** - instead of connecting directly to 30+ official MCP servers, AI agents connect to one intelligent orchestration layer that:
 
+- 🔍 **Discovers Services** - Dynamic service catalog with capabilities, metadata, and query patterns
 - 🛡️ **Prevents Crashes** - Response Size Management predicts and optimizes API calls before execution
 - 🧠 **Learns Patterns** - Stores successful API interactions across sessions for faster iteration
 - 🔗 **Correlates Data** - Combines data from multiple services intelligently
@@ -54,6 +55,14 @@ See [docs/architecture/STRATEGIC_VALUE_ANALYSIS.md](docs/architecture/STRATEGIC_
 ---
 
 ## Key Features
+
+### 🔍 Dataset Discovery & Service Catalog
+Intelligent service discovery with rich metadata:
+- Dynamic discovery of all configured services (30+ APIs)
+- Filter by category (monitoring, code, finance, etc.) and tags
+- Automatic capability detection (query, mutate, aggregate, stream, search)
+- Rich metadata: data models, relationships, query patterns
+- Fast in-memory catalog with indexed lookups
 
 ### 🛡️ Response Size Management (Crash Prevention)
 Predicts API response sizes **before** calling and auto-optimizes to prevent crashes:
@@ -183,6 +192,7 @@ All documentation is organized in [docs/](docs/) - start with [docs/INDEX.md](do
 - [PARALLEL_DEVELOPMENT.md](PARALLEL_DEVELOPMENT.md) - Work on omni-api-mcp + omni-agent in parallel
 
 ### 🎯 Features (Implementation Specs)
+- [dataset-discovery.md](docs/dataset-discovery.md) - Dataset discovery and service catalog ⭐
 - [ENHANCEMENT_RESPONSE_SIZE_MANAGEMENT.md](docs/features/ENHANCEMENT_RESPONSE_SIZE_MANAGEMENT.md) - Response size safety system
 - [FEATURE_SERVICE_SME_SYSTEM.md](docs/features/FEATURE_SERVICE_SME_SYSTEM.md) - Service expertise knowledge base
 - [IMPLEMENTATION_EXAMPLE.md](docs/features/IMPLEMENTATION_EXAMPLE.md) - Feature implementation examples
@@ -305,6 +315,7 @@ See [.claude-code/PROGRESS.md](.claude-code/PROGRESS.md) for current status.
 - `call_graphql` - Execute GraphQL queries/mutations
 
 ### Discovery Tools
+- `discover_datasets` - Discover available services with capabilities and metadata ⭐
 - `introspect_graphql_schema` - Discover GraphQL schema
 - `explore_rest_patterns` - Find REST endpoints
 - `analyze_rest_response` - Analyze response structure
@@ -316,7 +327,7 @@ See [.claude-code/PROGRESS.md](.claude-code/PROGRESS.md) for current status.
 ### Learning Tools
 - `save_api_pattern` - Save successful patterns
 - `search_learned_patterns` - Find known patterns
-- `get_service_stats` - Service health and stats
+- `get_service_stats` - Pattern learning statistics and success rates
 - `get_system_health` - System health check
 
 ---

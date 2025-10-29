@@ -12,6 +12,7 @@ import { SQLitePatternStore } from './storage/stores/sqlite-store.js';
 import { CacheManager } from './engine/cache-manager.js';
 import { HealthChecker } from './engine/health-checker.js';
 import { ResponseSizeManager } from './safety/response-size-manager.js';
+import { ServiceCatalog } from './services/service-catalog.js';
 import { serverLogger } from './engine/logger.js';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
@@ -43,6 +44,7 @@ let toolRegistry: ToolRegistry;
 let learningEngine: PatternLearningEngine;
 let healthChecker: HealthChecker;
 let responseSizeManager: ResponseSizeManager;
+let serviceCatalog: ServiceCatalog;
 
 /**
  * Initialize the server with configuration
@@ -99,6 +101,20 @@ async function initializeServer() {
     responseSizeManager = new ResponseSizeManager();
     serverLogger.info('Response size manager initialized');
 
+    // Initialize service catalog
+    serverLogger.info('Initializing service catalog...');
+    serviceCatalog = new ServiceCatalog(clientManager);
+    await serviceCatalog.initialize();
+    const catalogStats = serviceCatalog.getStats();
+    serverLogger.info(
+      {
+        totalDatasets: catalogStats.totalDatasets,
+        enabledDatasets: catalogStats.enabledDatasets,
+        categories: catalogStats.categoriesCount,
+      },
+      'Service catalog initialized'
+    );
+
     // SME system (knowledge base loader) has been disabled to reduce overhead
     // If needed in the future, it can be re-enabled by uncommenting the code below
     // and adding the KnowledgeBaseLoader import
@@ -108,7 +124,8 @@ async function initializeServer() {
       clientManager,
       learningEngine,
       healthChecker,
-      responseSizeManager
+      responseSizeManager,
+      serviceCatalog
     );
 
     const toolNames = toolRegistry.getToolNames();

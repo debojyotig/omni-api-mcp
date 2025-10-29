@@ -11,7 +11,37 @@
         "type": "custom",
         "customProvider": "none"
       },
-      "tags": ["testing", "demo"],
+      "tags": ["testing", "demo", "crud"],
+      "category": "testing",
+      "capabilities": {
+        "query": true,
+        "mutate": true,
+        "aggregate": false,
+        "stream": false,
+        "search": false
+      },
+      "dataModel": {
+        "entities": ["post", "comment", "user", "todo", "album", "photo"],
+        "relationships": [
+          { "from": "post", "to": "comment", "type": "one-to-many" },
+          { "from": "user", "to": "post", "type": "one-to-many" },
+          { "from": "user", "to": "todo", "type": "one-to-many" }
+        ]
+      },
+      "queryPatterns": [
+        {
+          "id": "get-posts",
+          "description": "Get all posts",
+          "exampleQuery": "GET /posts",
+          "category": "query"
+        },
+        {
+          "id": "create-post",
+          "description": "Create a new post",
+          "exampleQuery": "POST /posts",
+          "category": "mutate"
+        }
+      ],
       "timeout": 10000,
       "retries": 2
     },
@@ -25,7 +55,35 @@
         "type": "custom",
         "customProvider": "none"
       },
-      "tags": ["testing", "debug"],
+      "tags": ["testing", "debug", "http"],
+      "category": "testing",
+      "capabilities": {
+        "query": true,
+        "mutate": true,
+        "aggregate": false,
+        "stream": false,
+        "search": false
+      },
+      "queryPatterns": [
+        {
+          "id": "test-get",
+          "description": "Test GET request",
+          "exampleQuery": "GET /get",
+          "category": "testing"
+        },
+        {
+          "id": "test-post",
+          "description": "Test POST request",
+          "exampleQuery": "POST /post",
+          "category": "testing"
+        },
+        {
+          "id": "test-headers",
+          "description": "Test headers",
+          "exampleQuery": "GET /headers",
+          "category": "testing"
+        }
+      ],
       "timeout": 10000,
       "retries": 2
     },
@@ -39,7 +97,35 @@
         "type": "custom",
         "customProvider": "none"
       },
-      "tags": ["crypto", "finance", "market"],
+      "tags": ["crypto", "finance", "market", "read-only"],
+      "category": "finance",
+      "capabilities": {
+        "query": true,
+        "mutate": false,
+        "aggregate": false,
+        "stream": false,
+        "search": false
+      },
+      "dataModel": {
+        "entities": ["currency", "exchange_rate", "price", "spot_price"],
+        "relationships": [
+          { "from": "currency", "to": "exchange_rate", "type": "one-to-many" }
+        ]
+      },
+      "queryPatterns": [
+        {
+          "id": "get-exchange-rates",
+          "description": "Get current exchange rates",
+          "exampleQuery": "GET /exchange-rates?currency=USD",
+          "category": "rates"
+        },
+        {
+          "id": "get-spot-price",
+          "description": "Get spot price for currency pair",
+          "exampleQuery": "GET /prices/BTC-USD/spot",
+          "category": "price"
+        }
+      ],
       "timeout": 15000,
       "retries": 3
     },
@@ -53,7 +139,42 @@
         "type": "custom",
         "customProvider": "none"
       },
-      "tags": ["crypto", "finance", "market"],
+      "tags": ["crypto", "finance", "market", "read-only"],
+      "category": "finance",
+      "capabilities": {
+        "query": true,
+        "mutate": false,
+        "aggregate": false,
+        "stream": false,
+        "search": true
+      },
+      "dataModel": {
+        "entities": ["coin", "market", "exchange", "price", "market_chart"],
+        "relationships": [
+          { "from": "coin", "to": "market", "type": "one-to-many" },
+          { "from": "coin", "to": "price", "type": "one-to-many" }
+        ]
+      },
+      "queryPatterns": [
+        {
+          "id": "get-coin-price",
+          "description": "Get current price of cryptocurrencies",
+          "exampleQuery": "GET /simple/price?ids=bitcoin,ethereum&vs_currencies=usd",
+          "category": "price"
+        },
+        {
+          "id": "get-market-data",
+          "description": "Get market data for cryptocurrencies",
+          "exampleQuery": "GET /coins/markets?vs_currency=usd&order=market_cap_desc",
+          "category": "market"
+        },
+        {
+          "id": "search-coins",
+          "description": "Search for cryptocurrencies",
+          "exampleQuery": "GET /search?query=ethereum",
+          "category": "search"
+        }
+      ],
       "timeout": 15000,
       "retries": 3
     },
@@ -67,7 +188,29 @@
         "type": "custom",
         "customProvider": "none"
       },
-      "tags": ["forex", "finance", "currency"],
+      "tags": ["forex", "finance", "currency", "read-only"],
+      "category": "finance",
+      "capabilities": {
+        "query": true,
+        "mutate": false,
+        "aggregate": false,
+        "stream": false,
+        "search": false
+      },
+      "dataModel": {
+        "entities": ["currency", "exchange_rate"],
+        "relationships": [
+          { "from": "currency", "to": "exchange_rate", "type": "one-to-many" }
+        ]
+      },
+      "queryPatterns": [
+        {
+          "id": "get-latest-rates",
+          "description": "Get latest exchange rates for a currency",
+          "exampleQuery": "GET /latest/USD",
+          "category": "rates"
+        }
+      ],
       "timeout": 10000,
       "retries": 2
     },
@@ -113,7 +256,36 @@
         "type": "custom",
         "customProvider": "none"
       },
-      "tags": ["crypto", "finance", "market"],
+      "tags": ["crypto", "finance", "market", "read-only"],
+      "category": "finance",
+      "capabilities": {
+        "query": true,
+        "mutate": false,
+        "aggregate": false,
+        "stream": false,
+        "search": true
+      },
+      "dataModel": {
+        "entities": ["asset", "rate", "exchange", "market"],
+        "relationships": [
+          { "from": "asset", "to": "rate", "type": "one-to-many" },
+          { "from": "exchange", "to": "market", "type": "one-to-many" }
+        ]
+      },
+      "queryPatterns": [
+        {
+          "id": "list-assets",
+          "description": "List top cryptocurrency assets",
+          "exampleQuery": "GET /assets?limit=10",
+          "category": "query"
+        },
+        {
+          "id": "get-asset",
+          "description": "Get specific asset details",
+          "exampleQuery": "GET /assets/bitcoin",
+          "category": "query"
+        }
+      ],
       "timeout": 10000,
       "retries": 2
     },
@@ -127,7 +299,37 @@
         "type": "custom",
         "customProvider": "none"
       },
-      "tags": ["graphql", "testing", "geo"],
+      "tags": ["graphql", "geo", "read-only"],
+      "category": "data",
+      "capabilities": {
+        "query": true,
+        "mutate": false,
+        "aggregate": false,
+        "stream": false,
+        "search": true
+      },
+      "dataModel": {
+        "entities": ["country", "continent", "language", "currency"],
+        "relationships": [
+          { "from": "country", "to": "continent", "type": "many-to-one" },
+          { "from": "country", "to": "language", "type": "many-to-many" },
+          { "from": "country", "to": "currency", "type": "one-to-one" }
+        ]
+      },
+      "queryPatterns": [
+        {
+          "id": "get-country",
+          "description": "Get country by code",
+          "exampleQuery": "query { country(code: \"US\") { name capital currency } }",
+          "category": "query"
+        },
+        {
+          "id": "list-countries",
+          "description": "List all countries",
+          "exampleQuery": "query { countries { code name capital } }",
+          "category": "query"
+        }
+      ],
       "timeout": 10000,
       "retries": 2
     },
@@ -141,7 +343,37 @@
         "type": "custom",
         "customProvider": "none"
       },
-      "tags": ["graphql", "space", "demo"],
+      "tags": ["graphql", "space", "read-only"],
+      "category": "data",
+      "capabilities": {
+        "query": true,
+        "mutate": false,
+        "aggregate": false,
+        "stream": false,
+        "search": true
+      },
+      "dataModel": {
+        "entities": ["launch", "rocket", "capsule", "mission", "launchpad", "payload"],
+        "relationships": [
+          { "from": "launch", "to": "rocket", "type": "many-to-one" },
+          { "from": "launch", "to": "launchpad", "type": "many-to-one" },
+          { "from": "launch", "to": "payload", "type": "one-to-many" }
+        ]
+      },
+      "queryPatterns": [
+        {
+          "id": "list-launches",
+          "description": "List recent launches",
+          "exampleQuery": "query { launches(limit: 10) { mission_name launch_date_utc rocket { rocket_name } } }",
+          "category": "query"
+        },
+        {
+          "id": "get-launch",
+          "description": "Get specific launch details",
+          "exampleQuery": "query { launch(id: \"5eb87cd9ffd86e000604b32a\") { mission_name details } }",
+          "category": "query"
+        }
+      ],
       "timeout": 15000,
       "retries": 3
     },
@@ -201,7 +433,44 @@
         "type": "custom",
         "customProvider": "none"
       },
-      "tags": ["github", "development", "repositories", "demo"],
+      "tags": ["code", "repositories", "crud", "search"],
+      "category": "code",
+      "capabilities": {
+        "query": true,
+        "mutate": true,
+        "aggregate": false,
+        "stream": false,
+        "search": true
+      },
+      "dataModel": {
+        "entities": ["repository", "user", "organization", "issue", "pull_request", "commit", "branch", "release"],
+        "relationships": [
+          { "from": "repository", "to": "issue", "type": "one-to-many" },
+          { "from": "repository", "to": "pull_request", "type": "one-to-many" },
+          { "from": "user", "to": "repository", "type": "one-to-many" },
+          { "from": "organization", "to": "repository", "type": "one-to-many" }
+        ]
+      },
+      "queryPatterns": [
+        {
+          "id": "search-repositories",
+          "description": "Search for repositories by keyword",
+          "exampleQuery": "GET /search/repositories?q=language:typescript&sort=stars",
+          "category": "search"
+        },
+        {
+          "id": "get-user-repos",
+          "description": "Get repositories for a user",
+          "exampleQuery": "GET /users/{username}/repos",
+          "category": "query"
+        },
+        {
+          "id": "get-repo-issues",
+          "description": "List issues for a repository",
+          "exampleQuery": "GET /repos/{owner}/{repo}/issues?state=open",
+          "category": "query"
+        }
+      ],
       "timeout": 15000,
       "retries": 3,
       "documentation": "https://docs.github.com/en/rest",
@@ -232,7 +501,43 @@
           "DD-APPLICATION-KEY": "${DATADOG_APP_KEY}"
         }
       },
-      "tags": ["monitoring", "observability", "metrics", "logs"],
+      "tags": ["monitoring", "observability", "metrics", "logs", "apm", "aggregation"],
+      "category": "monitoring",
+      "capabilities": {
+        "query": true,
+        "mutate": true,
+        "aggregate": true,
+        "stream": false,
+        "search": true
+      },
+      "dataModel": {
+        "entities": ["metric", "log", "event", "trace", "span", "monitor", "dashboard", "incident"],
+        "relationships": [
+          { "from": "trace", "to": "span", "type": "one-to-many" },
+          { "from": "monitor", "to": "incident", "type": "one-to-many" },
+          { "from": "dashboard", "to": "metric", "type": "many-to-many" }
+        ]
+      },
+      "queryPatterns": [
+        {
+          "id": "query-metrics",
+          "description": "Query time-series metrics with aggregation",
+          "exampleQuery": "GET /api/v1/query?query=avg:system.cpu.user{*}&from=1h&to=now",
+          "category": "metrics"
+        },
+        {
+          "id": "search-logs",
+          "description": "Search logs with filters",
+          "exampleQuery": "POST /api/v2/logs/events/search",
+          "category": "logs"
+        },
+        {
+          "id": "list-monitors",
+          "description": "List all monitoring alerts",
+          "exampleQuery": "GET /api/v1/monitor",
+          "category": "alerting"
+        }
+      ],
       "timeout": 15000,
       "retries": 3,
       "documentation": "https://docs.datadoghq.com/api/latest/",

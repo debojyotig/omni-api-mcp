@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import type { PatternLearningEngine } from '../../engine/pattern-learning.js';
 import type { APIPattern } from '../../types/pattern.js';
-import type { APIClientManager } from '../../engine/client-manager.js';
 
 /**
  * Input schema for get_service_stats tool
@@ -13,25 +12,12 @@ export const GetServiceStatsInputSchema = z.object({
 export type GetServiceStatsInput = z.infer<typeof GetServiceStatsInputSchema>;
 
 /**
- * Service information for response
- */
-export interface ServiceInfo {
-  name: string;
-  type: 'rest' | 'graphql';
-  enabled: boolean;
-  baseUrl: string;
-  authType?: string;
-  description?: string;
-}
-
-/**
  * Response format for get_service_stats tool
+ * Focused on pattern learning statistics only
  */
 export interface GetServiceStatsResponse {
   success: boolean;
   service?: string;
-  totalServices?: number;
-  services?: ServiceInfo[];
   stats: {
     totalPatterns: number;
     byService: Record<string, number>;
@@ -58,13 +44,10 @@ export interface GetServiceStatsResponse {
 
 /**
  * get_service_stats tool implementation
- * Gets statistics and health information for patterns
+ * Gets pattern learning statistics (use discover_datasets for service catalog)
  */
 export class GetServiceStatsTool {
-  constructor(
-    private learningEngine: PatternLearningEngine,
-    private clientManager: APIClientManager
-  ) {}
+  constructor(private learningEngine: PatternLearningEngine) {}
 
   /**
    * Get tool definition for MCP
@@ -72,44 +55,52 @@ export class GetServiceStatsTool {
   static getDefinition() {
     return {
       name: 'get_service_stats',
-      description: `Gets comprehensive statistics about configured services and learned API patterns.
+      description: `Gets pattern learning statistics showing which API patterns have been learned and their success rates.
 
 WHEN TO USE:
-- User asks "what services are available" or "what APIs can I access"
-- Before calling any API (check which services are configured and enabled)
-- When you get SERVICE_NOT_FOUND error (see available services)
-- To check service configuration and pattern learning statistics
-- To understand what data sources are available
+- To check pattern learning statistics (how many patterns saved, success rates)
+- To see top performing API patterns
+- To understand which services have learned patterns
+- To get service-specific pattern statistics
+- When deciding whether to use a learned pattern vs exploring new endpoints
 
 WHAT IT RETURNS:
-- success (boolean): Always true (even if no services configured)
-- stats (object): Comprehensive statistics including:
-  - totalServices: Number of configured services
-  - services: Array of service details (name, type, enabled, baseUrl, auth type)
-  - patterns: Pattern learning statistics (total saved, by service, recent usage)
-  - cache: Cache usage statistics (if applicable)
+- success (boolean): Whether stats retrieval succeeded
+- stats (object): Pattern learning statistics including:
+  - totalPatterns: Total number of learned patterns
+  - byService: Pattern count per service
+  - byApiType: Pattern count by type (REST/GraphQL)
+  - totalUsages: Total times patterns have been used
+  - avgSuccessRate: Average success rate across all patterns
+- topPatterns: Array of top performing patterns with success rates
 
 HOW TO INTERPRET RESULTS:
-- services array: Shows all available REST and GraphQL services
-- Use service.name field with call_rest_api or call_graphql tools
-- enabled=false: Service is configured but disabled (cannot be used)
-- service.type: "rest" or "graphql" (determines which tool to use)
-- Check baseUrl to understand which external API each service connects to
-- patterns.total: Number of learned API patterns available
+- Use topPatterns to find proven API call patterns
+- High usageCount indicates frequently used patterns
+- High successRate indicates reliable patterns
+- Use search_learned_patterns to find specific patterns by criteria
+- Use discover_datasets to see available services (not this tool)
+
+COMPLEMENTARY TOOLS:
+- discover_datasets: Get service catalog with capabilities
+- search_learned_patterns: Find patterns by service/tags/query
+- get_system_health: Check real-time service health
 
 EXAMPLE USAGE:
-{
-  "service": "coingecko"
-}
 
-Or to get all services:
+Get global pattern statistics:
 {}
 
+Get patterns for specific service:
+{
+  "service": "datadog"
+}
+
 LIMITATIONS:
-- Shows configuration only, not real-time service health
-- Does not test connectivity (services may be configured but down)
-- Only shows services in services.json configuration file
-- Statistics are point-in-time (not continuously updated)`,
+- Only shows learned patterns (not all possible API calls)
+- Statistics are based on historical usage
+- Does not show service catalog (use discover_datasets instead)
+- Pattern success rates may be outdated if API changed`,
       inputSchema: {
         type: 'object',
         properties: {
@@ -131,39 +122,12 @@ LIMITATIONS:
       // Validate input
       const validated = GetServiceStatsInputSchema.parse(input);
 
-      // Get statistics
+      // Get pattern learning statistics
       const stats = await this.learningEngine.getStatistics();
 
-      // Get service configuration information
-      const serviceIds = this.clientManager.listServices();
-      const allServiceIds = this.clientManager.listAllServices();
-
-      const services: ServiceInfo[] = allServiceIds.map((serviceId) => {
-        const config = this.clientManager.getServiceConfig(serviceId);
-        if (!config) {
-          return {
-            name: serviceId,
-            type: 'rest' as const,
-            enabled: false,
-            baseUrl: '',
-          };
-        }
-
-        return {
-          name: serviceId,
-          type: config.type,
-          enabled: config.enabled,
-          baseUrl: config.baseUrl || '',
-          authType: config.auth?.type,
-          description: config.description,
-        };
-      });
-
-      // Prepare response
+      // Prepare response with pattern statistics only
       const response: GetServiceStatsResponse = {
         success: true,
-        totalServices: services.filter((s) => s.enabled).length,
-        services,
         stats,
       };
 
@@ -223,8 +187,6 @@ LIMITATIONS:
       if (error instanceof z.ZodError) {
         return {
           success: false,
-          totalServices: 0,
-          services: [],
           stats: {
             totalPatterns: 0,
             byService: {},
@@ -242,8 +204,6 @@ LIMITATIONS:
 
       return {
         success: false,
-        totalServices: 0,
-        services: [],
         stats: {
           totalPatterns: 0,
           byService: {},

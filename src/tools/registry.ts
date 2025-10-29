@@ -3,6 +3,7 @@ import { CallGraphQLTool } from './generic/call-graphql.js';
 import { IntrospectGraphQLTool } from './discovery/introspect-graphql.js';
 import { ExploreRestPatternsTool } from './discovery/explore-rest-patterns.js';
 import { AnalyzeRestResponseTool } from './discovery/analyze-rest-response.js';
+import { DiscoverDatasetsTool } from './discovery/discover-datasets.js';
 import { SaveApiPatternTool } from './learning/save-pattern.js';
 import { SearchLearnedPatternsTool } from './learning/search-patterns.js';
 import { GetServiceStatsTool } from './learning/service-stats.js';
@@ -14,6 +15,7 @@ import type { APIClientManager } from '../engine/client-manager.js';
 import type { PatternLearningEngine } from '../engine/pattern-learning.js';
 import type { HealthChecker } from '../engine/health-checker.js';
 import type { ResponseSizeManager } from '../safety/response-size-manager.js';
+import type { ServiceCatalog } from '../services/service-catalog.js';
 import { toolLogger } from '../engine/logger.js';
 import { logToolExecution } from '../middleware/logging-interceptor.js';
 
@@ -42,7 +44,8 @@ export class ToolRegistry {
     private clientManager: APIClientManager,
     private learningEngine?: PatternLearningEngine,
     private healthChecker?: HealthChecker,
-    private responseSizeManager?: ResponseSizeManager
+    private responseSizeManager?: ResponseSizeManager,
+    private serviceCatalog?: ServiceCatalog
   ) {
     this.registerBuiltInTools();
   }
@@ -86,6 +89,15 @@ export class ToolRegistry {
       (input) => analyzeRestResponseTool.execute(input)
     );
 
+    // Register discover_datasets tool if service catalog is available
+    if (this.serviceCatalog) {
+      const discoverDatasetsTool = new DiscoverDatasetsTool(this.serviceCatalog);
+      this.registerTool(
+        DiscoverDatasetsTool.getDefinition(),
+        (input) => discoverDatasetsTool.execute(input)
+      );
+    }
+
     // Register learning tools if learning engine is available
     if (this.learningEngine) {
       // Register save_api_pattern tool
@@ -102,8 +114,8 @@ export class ToolRegistry {
         (input) => searchLearnedPatternsTool.execute(input)
       );
 
-      // Register get_service_stats tool
-      const getServiceStatsTool = new GetServiceStatsTool(this.learningEngine, this.clientManager);
+      // Register get_service_stats tool (pattern statistics only)
+      const getServiceStatsTool = new GetServiceStatsTool(this.learningEngine);
       this.registerTool(
         GetServiceStatsTool.getDefinition(),
         (input) => getServiceStatsTool.execute(input)

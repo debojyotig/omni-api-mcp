@@ -1,55 +1,12 @@
 /**
  * get_service_stats tool tests
+ * Tests pattern learning statistics (not service catalog)
  */
 
 import { GetServiceStatsTool } from '../../../../src/tools/learning/service-stats.js';
 import type { PatternLearningEngine } from '../../../../src/engine/pattern-learning.js';
 import type { APIPattern } from '../../../../src/types/pattern.js';
 import type { ScoredPattern } from '../../../../src/engine/pattern-matcher.js';
-import type { APIClientManager } from '../../../../src/engine/client-manager.js';
-import type { ServiceConfig } from '../../../../src/types/config.js';
-
-// Mock APIClientManager
-class MockAPIClientManager {
-  private services: Record<string, ServiceConfig> = {
-    orders: {
-      name: 'orders',
-      type: 'rest' as const,
-      enabled: true,
-      baseUrl: 'https://api.orders.com',
-      auth: { type: 'bearer' },
-      description: 'Orders API',
-    },
-    catalog: {
-      name: 'catalog',
-      type: 'graphql' as const,
-      enabled: true,
-      baseUrl: 'https://api.catalog.com/graphql',
-      auth: { type: 'apiKey' },
-      description: 'Catalog GraphQL API',
-    },
-    disabled: {
-      name: 'disabled',
-      type: 'rest' as const,
-      enabled: false,
-      baseUrl: 'https://api.disabled.com',
-      auth: { type: 'bearer', token: 'disabled-token' },
-      description: 'Disabled service',
-    },
-  };
-
-  listServices(): string[] {
-    return Object.keys(this.services).filter((id) => this.services[id].enabled);
-  }
-
-  listAllServices(): string[] {
-    return Object.keys(this.services);
-  }
-
-  getServiceConfig(serviceId: string): ServiceConfig | undefined {
-    return this.services[serviceId];
-  }
-}
 
 // Mock PatternLearningEngine
 class MockPatternLearningEngine {
@@ -110,7 +67,6 @@ class MockPatternLearningEngine {
 describe('GetServiceStatsTool', () => {
   let tool: GetServiceStatsTool;
   let mockEngine: MockPatternLearningEngine;
-  let mockClientManager: MockAPIClientManager;
 
   // Helper to create test patterns
   const createPattern = (overrides: Partial<APIPattern>): APIPattern => ({
@@ -133,11 +89,7 @@ describe('GetServiceStatsTool', () => {
 
   beforeEach(() => {
     mockEngine = new MockPatternLearningEngine();
-    mockClientManager = new MockAPIClientManager();
-    tool = new GetServiceStatsTool(
-      mockEngine as unknown as PatternLearningEngine,
-      mockClientManager as unknown as APIClientManager
-    );
+    tool = new GetServiceStatsTool(mockEngine as unknown as PatternLearningEngine);
   });
 
   describe('getDefinition', () => {
@@ -198,7 +150,7 @@ describe('GetServiceStatsTool', () => {
       mockEngine.setPatterns(patterns);
     });
 
-    it('should return global statistics when no service specified', async () => {
+    it('should return global pattern statistics when no service specified', async () => {
       const input = {};
 
       const response = await tool.execute(input);
@@ -212,38 +164,6 @@ describe('GetServiceStatsTool', () => {
       expect(response.stats.byApiType.graphql).toBe(1);
       expect(response.stats.totalUsages).toBe(40); // 10+10+20
       expect(response.stats.avgSuccessRate).toBeCloseTo(0.875); // 35/40
-    });
-
-    it('should include service configuration information', async () => {
-      const input = {};
-
-      const response = await tool.execute(input);
-
-      expect(response.success).toBe(true);
-      expect(response.totalServices).toBe(2); // orders and catalog (disabled not counted)
-      expect(response.services).toBeDefined();
-      expect(response.services?.length).toBe(3); // all services including disabled
-
-      // Check enabled services
-      const ordersService = response.services?.find((s) => s.name === 'orders');
-      expect(ordersService).toBeDefined();
-      expect(ordersService?.type).toBe('rest');
-      expect(ordersService?.enabled).toBe(true);
-      expect(ordersService?.baseUrl).toBe('https://api.orders.com');
-      expect(ordersService?.authType).toBe('bearer');
-      expect(ordersService?.description).toBe('Orders API');
-
-      const catalogService = response.services?.find((s) => s.name === 'catalog');
-      expect(catalogService).toBeDefined();
-      expect(catalogService?.type).toBe('graphql');
-      expect(catalogService?.enabled).toBe(true);
-      expect(catalogService?.baseUrl).toBe('https://api.catalog.com/graphql');
-      expect(catalogService?.authType).toBe('apiKey');
-
-      // Check disabled service
-      const disabledService = response.services?.find((s) => s.name === 'disabled');
-      expect(disabledService).toBeDefined();
-      expect(disabledService?.enabled).toBe(false);
     });
 
     it('should include top patterns in global stats', async () => {
@@ -360,10 +280,7 @@ describe('GetServiceStatsTool', () => {
         },
       };
 
-      const errorTool = new GetServiceStatsTool(
-        errorEngine as unknown as PatternLearningEngine,
-        mockClientManager as unknown as APIClientManager
-      );
+      const errorTool = new GetServiceStatsTool(errorEngine as unknown as PatternLearningEngine);
 
       const input = {};
       const response = await errorTool.execute(input);
