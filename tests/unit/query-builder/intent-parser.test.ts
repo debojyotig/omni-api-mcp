@@ -1,0 +1,389 @@
+/**
+ * Tests for IntentParser
+ *
+ * Tests natural language intent parsing into structured query components
+ */
+
+import { IntentParser } from '../../../src/query-builder/intent-parser.js';
+import type { ParsedIntent } from '../../../src/types/query-builder.js';
+
+describe('IntentParser', () => {
+  let parser: IntentParser;
+
+  beforeEach(() => {
+    parser = new IntentParser();
+  });
+
+  describe('Action Extraction', () => {
+    it('should extract "search" action from "find" keyword', () => {
+      const intent = parser.parse('Find all errors');
+      expect(intent.action).toBe('search');
+    });
+
+    it('should extract "count" action from "count" keyword', () => {
+      const intent = parser.parse('Count errors');
+      expect(intent.action).toBe('count');
+    });
+
+    it('should extract "count" action from "how many" phrase', () => {
+      const intent = parser.parse('How many errors occurred?');
+      expect(intent.action).toBe('count');
+    });
+
+    it('should extract "aggregate" action from "average" keyword', () => {
+      const intent = parser.parse('Average response time');
+      expect(intent.action).toBe('aggregate');
+    });
+
+    it('should extract "list" action from "list" keyword', () => {
+      const intent = parser.parse('List all services');
+      expect(intent.action).toBe('list');
+    });
+
+    it('should extract "filter" action from "filter" keyword', () => {
+      const intent = parser.parse('Filter errors by status code');
+      expect(intent.action).toBe('filter');
+    });
+
+    it('should default to "search" for ambiguous intent', () => {
+      const intent = parser.parse('Show me something');
+      expect(intent.action).toBe('search');
+    });
+  });
+
+  describe('Entity Extraction', () => {
+    it('should extract "error" entity', () => {
+      const intent = parser.parse('Find all errors');
+      expect(intent.entity).toBe('error');
+    });
+
+    it('should extract "trace" entity', () => {
+      const intent = parser.parse('Show traces in production');
+      expect(intent.entity).toBe('trace');
+    });
+
+    it('should extract "log" entity', () => {
+      const intent = parser.parse('Search logs for exceptions');
+      expect(intent.entity).toBe('log');
+    });
+
+    it('should extract "commit" entity', () => {
+      const intent = parser.parse('List commits from last week');
+      expect(intent.entity).toBe('commit');
+    });
+
+    it('should extract "issue" entity', () => {
+      const intent = parser.parse('Find open issues');
+      expect(intent.entity).toBe('issue');
+    });
+
+    it('should extract "pull request" entity', () => {
+      const intent = parser.parse('Show me pull requests');
+      expect(intent.entity).toBe('pull request');
+    });
+
+    it('should default to "event" for unknown entity', () => {
+      const intent = parser.parse('Find all widgets');
+      expect(intent.entity).toBe('event');
+    });
+  });
+
+  describe('Filter Extraction', () => {
+    it('should extract HTTP status code filter', () => {
+      const intent = parser.parse('Find 500 errors');
+
+      expect(intent.filters).toContainEqual({
+        field: 'http.status_code',
+        operator: 'eq',
+        value: 500
+      });
+    });
+
+    it('should extract 4xx status code filter', () => {
+      const intent = parser.parse('Show all 404 errors');
+
+      expect(intent.filters).toContainEqual({
+        field: 'http.status_code',
+        operator: 'eq',
+        value: 404
+      });
+    });
+
+    it('should extract service filter', () => {
+      const intent = parser.parse('Find errors in production API');
+
+      const serviceFilter = intent.filters.find(f => f.field === 'service');
+      expect(serviceFilter).toEqual({
+        field: 'service',
+        operator: 'eq',
+        value: 'production'
+      });
+    });
+
+    it('should extract environment filter from "in production"', () => {
+      const intent = parser.parse('Show errors in production');
+
+      const envFilter = intent.filters.find(f => f.field === 'env');
+      expect(envFilter).toEqual({
+        field: 'env',
+        operator: 'eq',
+        value: 'production'
+      });
+    });
+
+    it('should extract environment filter from "on staging"', () => {
+      const intent = parser.parse('List errors on staging');
+
+      const envFilter = intent.filters.find(f => f.field === 'env');
+      expect(envFilter).toEqual({
+        field: 'env',
+        operator: 'eq',
+        value: 'staging'
+      });
+    });
+
+    it('should extract multiple filters', () => {
+      const intent = parser.parse('Find 500 errors in production API');
+
+      expect(intent.filters).toContainEqual({
+        field: 'http.status_code',
+        operator: 'eq',
+        value: 500
+      });
+      expect(intent.filters).toContainEqual({
+        field: 'service',
+        operator: 'eq',
+        value: 'production'
+      });
+    });
+
+    it('should return empty array when no filters found', () => {
+      const intent = parser.parse('Find all errors');
+
+      expect(intent.filters).toEqual([]);
+    });
+  });
+
+  describe('Time Range Extraction', () => {
+    it('should extract "last N hours" pattern', () => {
+      const intent = parser.parse('Show errors in the last 24 hours');
+
+      expect(intent.timeRange).toBeDefined();
+      expect(intent.timeRange?.relative).toBe('last 24 hours');
+      expect(intent.timeRange?.start).toBeDefined();
+      expect(intent.timeRange?.end).toBeDefined();
+    });
+
+    it('should extract "last N days" pattern', () => {
+      const intent = parser.parse('Find errors from the last 7 days');
+
+      expect(intent.timeRange?.relative).toBe('last 7 days');
+    });
+
+    it('should extract "last N weeks" pattern', () => {
+      const intent = parser.parse('Show commits from last 2 weeks');
+
+      expect(intent.timeRange?.relative).toBe('last 2 weeks');
+    });
+
+    it('should extract "past N hours" pattern', () => {
+      const intent = parser.parse('List errors from past 6 hours');
+
+      expect(intent.timeRange?.relative).toBe('last 6 hours');
+    });
+
+    it('should calculate correct start time for "last 24 hours"', () => {
+      const now = new Date();
+      const intent = parser.parse('Show errors in the last 24 hours');
+
+      const startTime = new Date(intent.timeRange!.start);
+      const timeDiff = now.getTime() - startTime.getTime();
+      const hoursDiff = timeDiff / (1000 * 60 * 60);
+
+      expect(hoursDiff).toBeCloseTo(24, 0);
+    });
+
+    it('should use context time range if provided', () => {
+      const context = {
+        timeRange: {
+          start: '2023-01-01T00:00:00Z',
+          end: '2023-01-02T00:00:00Z',
+          relative: 'custom range'
+        }
+      };
+
+      const intent = parser.parse('Find errors', context);
+
+      expect(intent.timeRange).toEqual(context.timeRange);
+    });
+
+    it('should default to "last 24 hours" when no time range specified', () => {
+      const intent = parser.parse('Find errors');
+
+      expect(intent.timeRange).toBeDefined();
+      expect(intent.timeRange?.relative).toBe('last 24 hours');
+    });
+  });
+
+  describe('Aggregation Extraction', () => {
+    it('should extract "count" aggregation', () => {
+      const intent = parser.parse('Count errors by service');
+
+      expect(intent.aggregation).toEqual({
+        function: 'count'
+      });
+    });
+
+    it('should extract "avg" aggregation from "average"', () => {
+      const intent = parser.parse('Average response time');
+
+      expect(intent.aggregation).toEqual({
+        function: 'avg'
+      });
+    });
+
+    it('should extract "sum" aggregation', () => {
+      const intent = parser.parse('Sum all request durations');
+
+      expect(intent.aggregation).toEqual({
+        function: 'sum'
+      });
+    });
+
+    it('should extract "sum" aggregation from "total"', () => {
+      const intent = parser.parse('Total errors');
+
+      expect(intent.aggregation).toEqual({
+        function: 'sum'
+      });
+    });
+
+    it('should return undefined when no aggregation specified', () => {
+      const intent = parser.parse('Find errors');
+
+      expect(intent.aggregation).toBeUndefined();
+    });
+  });
+
+  describe('Limit Extraction', () => {
+    it('should extract limit from "top N" pattern', () => {
+      const intent = parser.parse('Show top 10 errors');
+
+      expect(intent.limit).toBe(10);
+    });
+
+    it('should extract limit from "first N" pattern', () => {
+      const intent = parser.parse('Get first 5 commits');
+
+      expect(intent.limit).toBe(5);
+    });
+
+    it('should extract limit from "limit N" pattern', () => {
+      const intent = parser.parse('List errors limit 100');
+
+      expect(intent.limit).toBe(100);
+    });
+
+    it('should return undefined when no limit specified', () => {
+      const intent = parser.parse('Find all errors');
+
+      expect(intent.limit).toBeUndefined();
+    });
+  });
+
+  describe('Complex Intent Parsing', () => {
+    it('should parse complex DataDog query intent', () => {
+      const intent = parser.parse('Find all 500 errors in production API from the last 24 hours');
+
+      expect(intent.action).toBe('search');
+      expect(intent.entity).toBe('error');
+      expect(intent.filters).toContainEqual({
+        field: 'http.status_code',
+        operator: 'eq',
+        value: 500
+      });
+      expect(intent.filters).toContainEqual({
+        field: 'service',
+        operator: 'eq',
+        value: 'production'
+      });
+      expect(intent.timeRange?.relative).toBe('last 24 hours');
+    });
+
+    it('should parse GitHub query intent', () => {
+      const intent = parser.parse('List open issues from last 7 days');
+
+      expect(intent.action).toBe('list');
+      expect(intent.entity).toBe('issue');
+      expect(intent.timeRange?.relative).toBe('last 7 days');
+    });
+
+    it('should parse aggregation query with filters', () => {
+      const intent = parser.parse('Count 500 errors in production from last week');
+
+      expect(intent.action).toBe('count');
+      expect(intent.entity).toBe('error');
+      expect(intent.aggregation).toEqual({ function: 'count' });
+      expect(intent.filters).toContainEqual({
+        field: 'http.status_code',
+        operator: 'eq',
+        value: 500
+      });
+      expect(intent.timeRange?.relative).toBe('last 7 days');
+    });
+
+    it('should parse limited results query', () => {
+      const intent = parser.parse('Show top 10 errors on staging');
+
+      expect(intent.action).toBe('search');
+      expect(intent.entity).toBe('error');
+      expect(intent.limit).toBe(10);
+      expect(intent.filters).toContainEqual({
+        field: 'env',
+        operator: 'eq',
+        value: 'staging'
+      });
+    });
+  });
+
+  describe('Sort Extraction', () => {
+    it('should return undefined for sort in MVP', () => {
+      const intent = parser.parse('Find errors sorted by time');
+
+      expect(intent.sort).toBeUndefined();
+    });
+  });
+
+  describe('Edge Cases', () => {
+    it('should handle empty intent string', () => {
+      const intent = parser.parse('');
+
+      expect(intent.action).toBe('search');
+      expect(intent.entity).toBe('event');
+      expect(intent.filters).toEqual([]);
+    });
+
+    it('should handle intent with only action', () => {
+      const intent = parser.parse('Count');
+
+      expect(intent.action).toBe('count');
+      expect(intent.aggregation).toEqual({ function: 'count' });
+    });
+
+    it('should be case-insensitive', () => {
+      const intent1 = parser.parse('FIND ERRORS');
+      const intent2 = parser.parse('find errors');
+
+      expect(intent1.action).toBe(intent2.action);
+      expect(intent1.entity).toBe(intent2.entity);
+    });
+
+    it('should handle plurals', () => {
+      const intent = parser.parse('Find error');  // singular
+      expect(intent.entity).toBe('error');
+
+      const intent2 = parser.parse('Find errors');  // plural
+      expect(intent2.entity).toBe('error');
+    });
+  });
+});

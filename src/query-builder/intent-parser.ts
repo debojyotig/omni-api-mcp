@@ -1,0 +1,267 @@
+/**
+ * IntentParser - Natural Language Intent Parser
+ *
+ * Parses natural language investigation intents into structured query components.
+ * Uses pattern matching and keyword extraction (heuristic-based, not ML).
+ */
+
+import type { ParsedIntent, IntentFilter, TimeRange, Aggregation, Sort } from '../types/query-builder.js';
+
+export class IntentParser {
+  /**
+   * Parse natural language intent into structured components
+   */
+  parse(intent: string, context?: any): ParsedIntent {
+    const intentLower = intent.toLowerCase();
+
+    // Extract key components
+    const action = this.extractAction(intentLower);
+    const entity = this.extractEntity(intentLower);
+    const filters = this.extractFilters(intent);
+    const timeRange = this.extractTimeRange(intentLower, context);
+    const aggregation = this.extractAggregation(intentLower);
+    const sort = this.extractSort(intentLower);
+    const limit = this.extractLimit(intentLower);
+
+    return {
+      action,
+      entity,
+      filters,
+      timeRange,
+      aggregation,
+      sort,
+      limit
+    };
+  }
+
+  /**
+   * Extract action type from intent
+   */
+  private extractAction(intentLower: string): ParsedIntent['action'] {
+    if (/\b(count|how many)\b/.test(intentLower)) {
+      return 'count';
+    }
+
+    if (/\b(aggregate|sum|average|avg|total)\b/.test(intentLower)) {
+      return 'aggregate';
+    }
+
+    if (/\b(filter|where|with)\b/.test(intentLower)) {
+      return 'filter';
+    }
+
+    if (/\b(find|search|get|show)\b/.test(intentLower)) {
+      return 'search';
+    }
+
+    if (/\b(list|all)\b/.test(intentLower)) {
+      return 'list';
+    }
+
+    // Default action
+    return 'search';
+  }
+
+  /**
+   * Extract entity type from intent
+   */
+  private extractEntity(intentLower: string): string {
+    // Common entities by service type
+    const entities = [
+      // DataDog/Monitoring
+      { pattern: /\berrors?\b/, entity: 'error' },
+      { pattern: /\btraces?\b/, entity: 'trace' },
+      { pattern: /\bspans?\b/, entity: 'span' },
+      { pattern: /\bmetrics?\b/, entity: 'metric' },
+      { pattern: /\blogs?\b/, entity: 'log' },
+      { pattern: /\bevents?\b/, entity: 'event' },
+
+      // GitHub
+      { pattern: /\bcommits?\b/, entity: 'commit' },
+      { pattern: /\bissues?\b/, entity: 'issue' },
+      { pattern: /\b(?:pr|pull requests?)\b/, entity: 'pull request' },
+      { pattern: /\brepo(?:sitorie)?s?\b/, entity: 'repository' },
+      { pattern: /\bbranch(?:es)?\b/, entity: 'branch' },
+
+      // Stripe/Payment
+      { pattern: /\bcharges?\b/, entity: 'charge' },
+      { pattern: /\bcustomers?\b/, entity: 'customer' },
+      { pattern: /\binvoices?\b/, entity: 'invoice' },
+      { pattern: /\bsubscriptions?\b/, entity: 'subscription' },
+      { pattern: /\bpayments?\b/, entity: 'payment' }
+    ];
+
+    // Find first matching entity
+    for (const { pattern, entity } of entities) {
+      if (pattern.test(intentLower)) {
+        return entity;
+      }
+    }
+
+    // Default entity
+    return 'event';
+  }
+
+  /**
+   * Extract filters from intent
+   */
+  private extractFilters(intent: string): IntentFilter[] {
+    const intentLower = intent.toLowerCase();
+    const filters: IntentFilter[] = [];
+
+    // Extract HTTP status codes (e.g., "500 errors", "404 errors")
+    const statusMatch = intentLower.match(/\b([45]\d{2})\s+errors?\b/);
+    if (statusMatch) {
+      filters.push({
+        field: 'http.status_code',
+        operator: 'eq',
+        value: parseInt(statusMatch[1], 10)
+      });
+    }
+
+    // Extract service name (e.g., "in production API", "for auth service")
+    const serviceMatch = intent.match(/\b(?:in|for)\s+(\w+)\s+(?:api|service)\b/i);
+    if (serviceMatch) {
+      filters.push({
+        field: 'service',
+        operator: 'eq',
+        value: serviceMatch[1].toLowerCase()
+      });
+    }
+
+    // Extract environment (e.g., "in production", "on staging")
+    const envMatch = intentLower.match(/\b(?:in|on)\s+(production|prod|staging|stage|development|dev|test)\b/);
+    if (envMatch) {
+      const env = envMatch[1];
+      // Normalize environment names
+      const normalizedEnv = env === 'prod' ? 'production' :
+                            env === 'stage' ? 'staging' :
+                            env === 'dev' ? 'development' :
+                            env;
+      filters.push({
+        field: 'env',
+        operator: 'eq',
+        value: normalizedEnv
+      });
+    }
+
+    return filters;
+  }
+
+  /**
+   * Extract time range from intent
+   */
+  private extractTimeRange(intentLower: string, context?: any): TimeRange | undefined {
+    // If context provides time range, use it
+    if (context?.timeRange) {
+      return context.timeRange;
+    }
+
+    // Relative time range patterns
+    const relativePatterns = [
+      { pattern: /\b(?:last|past)\s+(\d+)\s+hours?\b/, unit: 'hours' },
+      { pattern: /\b(?:last|past)\s+(\d+)\s+days?\b/, unit: 'days' },
+      { pattern: /\b(?:last|past)\s+(\d+)\s+weeks?\b/, unit: 'weeks' },
+      { pattern: /\b(?:last|past)\s+week\b/, value: 7, unit: 'days' },
+      { pattern: /\b(?:last|past)\s+month\b/, value: 30, unit: 'days' }
+    ];
+
+    for (const { pattern, unit, value } of relativePatterns) {
+      const match = intentLower.match(pattern);
+      if (match) {
+        const amount = value || parseInt(match[1], 10);
+        const { start, end } = this.calculateRelativeTime(amount, unit);
+
+        return {
+          start,
+          end,
+          relative: `last ${amount} ${unit}`
+        };
+      }
+    }
+
+    // Default: last 24 hours
+    const { start, end } = this.calculateRelativeTime(24, 'hours');
+    return {
+      start,
+      end,
+      relative: 'last 24 hours'
+    };
+  }
+
+  /**
+   * Calculate relative time range
+   */
+  private calculateRelativeTime(value: number, unit: string): { start: string; end: string } {
+    const now = new Date();
+    const millisPerUnit: Record<string, number> = {
+      hours: 3600000,
+      days: 86400000,
+      weeks: 604800000
+    };
+
+    const ms = value * (millisPerUnit[unit] || 86400000);
+    const start = new Date(now.getTime() - ms);
+
+    return {
+      start: start.toISOString(),
+      end: now.toISOString()
+    };
+  }
+
+  /**
+   * Extract aggregation from intent
+   */
+  private extractAggregation(intentLower: string): Aggregation | undefined {
+    if (/\bcount\b/.test(intentLower)) {
+      return { function: 'count' };
+    }
+
+    if (/\b(?:average|avg)\b/.test(intentLower)) {
+      return { function: 'avg' };
+    }
+
+    if (/\b(?:sum|total)\b/.test(intentLower)) {
+      return { function: 'sum' };
+    }
+
+    if (/\bmax(?:imum)?\b/.test(intentLower)) {
+      return { function: 'max' };
+    }
+
+    if (/\bmin(?:imum)?\b/.test(intentLower)) {
+      return { function: 'min' };
+    }
+
+    return undefined;
+  }
+
+  /**
+   * Extract sort specification from intent
+   * Note: Not implemented in MVP
+   */
+  private extractSort(intentLower: string): Sort | undefined {
+    // Placeholder for future implementation
+    return undefined;
+  }
+
+  /**
+   * Extract result limit from intent
+   */
+  private extractLimit(intentLower: string): number | undefined {
+    const limitPatterns = [
+      /\b(?:top|first)\s+(\d+)\b/,
+      /\blimit\s+(\d+)\b/,
+      /\bshow\s+(\d+)\b/
+    ];
+
+    for (const pattern of limitPatterns) {
+      const match = intentLower.match(pattern);
+      if (match) {
+        return parseInt(match[1], 10);
+      }
+    }
+
+    return undefined;
+  }
+}

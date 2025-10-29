@@ -4,6 +4,7 @@ import { IntrospectGraphQLTool } from './discovery/introspect-graphql.js';
 import { ExploreRestPatternsTool } from './discovery/explore-rest-patterns.js';
 import { AnalyzeRestResponseTool } from './discovery/analyze-rest-response.js';
 import { DiscoverDatasetsTool } from './discovery/discover-datasets.js';
+import { BuildQueryTool } from './query-builder/build-query.js';
 import { SaveApiPatternTool } from './learning/save-pattern.js';
 import { SearchLearnedPatternsTool } from './learning/search-patterns.js';
 import { GetServiceStatsTool } from './learning/service-stats.js';
@@ -95,6 +96,13 @@ export class ToolRegistry {
       this.registerTool(
         DiscoverDatasetsTool.getDefinition(),
         (input) => discoverDatasetsTool.execute(input)
+      );
+
+      // Register build_query tool (requires service catalog)
+      const buildQueryTool = new BuildQueryTool(this.serviceCatalog);
+      this.registerTool(
+        BuildQueryTool.getDefinition(),
+        (input) => buildQueryTool.execute(input)
       );
     }
 
