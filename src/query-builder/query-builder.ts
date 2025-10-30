@@ -6,6 +6,7 @@
  */
 
 import { IntentParser } from './intent-parser.js';
+import { LLMIntentExtractor } from './llm-extractor.js';
 import { ServiceCatalog } from '../services/service-catalog.js';
 import { matchDataDogTemplate, type DataDogQueryParams } from './templates/datadog-templates.js';
 import { matchGitHubTemplate, type GitHubQueryParams } from './templates/github-templates.js';
@@ -19,6 +20,11 @@ import type {
   QueryValidation
 } from '../types/query-builder.js';
 import type { DatasetInfo } from '../types/dataset.js';
+
+export interface QueryBuilderConfig {
+  serviceCatalog: ServiceCatalog;
+  anthropicApiKey?: string;
+}
 
 export class QueryBuilder {
   private intentParser: IntentParser;
@@ -51,17 +57,30 @@ export class QueryBuilder {
     'payment': 'stripe'
   };
 
-  constructor(serviceCatalog: ServiceCatalog) {
-    this.intentParser = new IntentParser();
-    this.serviceCatalog = serviceCatalog;
+  constructor(config: ServiceCatalog | QueryBuilderConfig) {
+    // Support both old (ServiceCatalog) and new (QueryBuilderConfig) constructor signatures
+    if ('getDatasetById' in config) {
+      // Old signature: ServiceCatalog passed directly
+      this.serviceCatalog = config;
+      this.intentParser = new IntentParser();
+    } else {
+      // New signature: QueryBuilderConfig with optional LLM extractor
+      this.serviceCatalog = config.serviceCatalog;
+
+      const llmExtractor = config.anthropicApiKey
+        ? new LLMIntentExtractor({ apiKey: config.anthropicApiKey })
+        : undefined;
+
+      this.intentParser = new IntentParser(llmExtractor);
+    }
   }
 
   /**
    * Build query from natural language intent
    */
   async buildQuery(request: QueryBuildRequest): Promise<QueryBuildResponse> {
-    // Step 1: Parse intent
-    const parsedIntent = this.intentParser.parse(request.intent, request.context);
+    // Step 1: Parse intent (now async with LLM support)
+    const parsedIntent = await this.intentParser.parse(request.intent, request.context);
 
     // Step 2: Detect target service (if not provided)
     const targetService = request.targetService || await this.detectService(parsedIntent);

@@ -2,16 +2,49 @@
  * IntentParser - Natural Language Intent Parser
  *
  * Parses natural language investigation intents into structured query components.
- * Uses pattern matching and keyword extraction (heuristic-based, not ML).
+ * Supports both LLM-based extraction (robust, handles any phrasing) and
+ * regex-based extraction (fast fallback, no API calls).
  */
 
 import type { ParsedIntent, IntentFilter, TimeRange, Aggregation, Sort } from '../types/query-builder.js';
+import type { LLMIntentExtractor } from './llm-extractor.js';
 
 export class IntentParser {
+  private llmExtractor?: LLMIntentExtractor;
+
+  constructor(llmExtractor?: LLMIntentExtractor) {
+    this.llmExtractor = llmExtractor;
+  }
+
   /**
    * Parse natural language intent into structured components
+   *
+   * Uses LLM extraction if available (robust), falls back to regex (fast).
    */
-  parse(intent: string, context?: any): ParsedIntent {
+  async parse(intent: string, context?: any): Promise<ParsedIntent> {
+    // Try LLM extraction first if available
+    if (this.llmExtractor) {
+      try {
+        const llmResult = await this.llmExtractor.extract(intent);
+        // Merge context if provided
+        if (context?.timeRange) {
+          llmResult.timeRange = context.timeRange;
+        }
+        return llmResult;
+      } catch (error) {
+        // Fall back to regex on LLM failure
+        console.warn('LLM extraction failed, falling back to regex:', error);
+      }
+    }
+
+    // Regex-based extraction (fallback)
+    return this.parseWithRegex(intent, context);
+  }
+
+  /**
+   * Parse with regex patterns (fallback method)
+   */
+  private parseWithRegex(intent: string, context?: any): ParsedIntent {
     const intentLower = intent.toLowerCase();
 
     // Extract key components
