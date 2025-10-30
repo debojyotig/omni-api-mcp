@@ -70,7 +70,8 @@ export class IntentParser {
   private extractEntity(intentLower: string): string {
     // Common entities by service type
     const entities = [
-      // DataDog/Monitoring - APM
+      // DataDog/Monitoring - APM (Application Performance Monitoring)
+      { pattern: /\bapm\b/, entity: 'trace' },  // "Start with APM" → trace
       { pattern: /\btraces?\b/, entity: 'trace' },
       { pattern: /\bspans?\b/, entity: 'span' },
 
@@ -160,8 +161,10 @@ export class IntentParser {
     const serviceMatch2 = intent.match(/\bfor\s+([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)*)\s+(?:service|api)\b/i);
     // Pattern 3: "in production API", "for auth service" - match full hyphenated names
     const serviceMatch3 = intent.match(/\b(?:in|for)\s+([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)*)\s+(?:api|service)\b/i);
+    // Pattern 4: "our service NAME in" or "service NAME in" - natural language pattern
+    const serviceMatch4 = intent.match(/\b(?:our\s+)?service\s+([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)*)\s+in\b/i);
 
-    const serviceMatch = serviceMatch1 || serviceMatch2 || serviceMatch3;
+    const serviceMatch = serviceMatch1 || serviceMatch2 || serviceMatch3 || serviceMatch4;
     if (serviceMatch) {
       filters.push({
         field: 'service',
@@ -177,8 +180,10 @@ export class IntentParser {
     const envMatch2 = intent.match(/\bin\s+([a-zA-Z0-9_-]+)\s+environment\b/i);
     // Pattern 3: "in production", "on staging" - common environment names
     const envMatch3 = intentLower.match(/\b(?:in|on)\s+(production|prod|staging|stage|development|dev|test)\b/);
+    // Pattern 4: "in k8s-prod from" or "in custom-env" - match custom environment names before "from" or end of context
+    const envMatch4 = intent.match(/\bin\s+([a-zA-Z0-9_-]+(?:-[a-zA-Z0-9_-]+)+)\s+(?:from|$)/i);
 
-    const envMatch = envMatch1 || envMatch2 || envMatch3;
+    const envMatch = envMatch1 || envMatch2 || envMatch3 || envMatch4;
     if (envMatch) {
       const env = envMatch[1].toLowerCase();
       // Normalize common environment names
