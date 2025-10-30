@@ -162,6 +162,76 @@ describe('IntentParser', () => {
 
       expect(intent.filters).toEqual([]);
     });
+
+    describe('Service Name Extraction (Pattern 2 Fix)', () => {
+      it('should extract hyphenated service name from "for service-name service"', () => {
+        const intent = parser.parse('Find APM traces for mcu-claims-aggregate-api service in k8s-prod environment');
+
+        const serviceFilter = intent.filters.find(f => f.field === 'service');
+        expect(serviceFilter).toEqual({
+          field: 'service',
+          operator: 'eq',
+          value: 'mcu-claims-aggregate-api'
+        });
+      });
+
+      it('should extract service name with "aggregate" keyword in name', () => {
+        const intent = parser.parse('Check traces for payment-aggregate-service api');
+
+        const serviceFilter = intent.filters.find(f => f.field === 'service');
+        expect(serviceFilter).toEqual({
+          field: 'service',
+          operator: 'eq',
+          value: 'payment-aggregate-service'
+        });
+      });
+
+      it('should extract service name from "for service-name api" pattern', () => {
+        const intent = parser.parse('Find errors for auth-service api from last hour');
+
+        const serviceFilter = intent.filters.find(f => f.field === 'service');
+        expect(serviceFilter).toEqual({
+          field: 'service',
+          operator: 'eq',
+          value: 'auth-service'
+        });
+      });
+
+      it('should not capture "in" as service name', () => {
+        const intent = parser.parse('Find APM traces for claims-api service in production');
+
+        const serviceFilter = intent.filters.find(f => f.field === 'service');
+        expect(serviceFilter).toEqual({
+          field: 'service',
+          operator: 'eq',
+          value: 'claims-api'
+        });
+        // Should not be "in"
+        expect(serviceFilter?.value).not.toBe('in');
+      });
+
+      it('should extract service name with multiple hyphens', () => {
+        const intent = parser.parse('Check for user-authentication-jwt-service service');
+
+        const serviceFilter = intent.filters.find(f => f.field === 'service');
+        expect(serviceFilter).toEqual({
+          field: 'service',
+          operator: 'eq',
+          value: 'user-authentication-jwt-service'
+        });
+      });
+
+      it('should extract service with underscores and hyphens', () => {
+        const intent = parser.parse('Find traces for payment_processor-v2 api');
+
+        const serviceFilter = intent.filters.find(f => f.field === 'service');
+        expect(serviceFilter).toEqual({
+          field: 'service',
+          operator: 'eq',
+          value: 'payment_processor-v2'
+        });
+      });
+    });
   });
 
   describe('Time Range Extraction', () => {

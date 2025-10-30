@@ -154,12 +154,12 @@ export class IntentParser {
     }
 
     // Extract service name (flexible patterns)
-    // Pattern 1: "service:name" or "service name" - match full hyphenated names
-    const serviceMatch1 = intent.match(/\bservice[:\s]+([a-zA-Z0-9_-]+(?:-[a-zA-Z0-9_-]+)*)/i);
-    // Pattern 2: "for service-name" - match after "for" keyword
-    const serviceMatch2 = intent.match(/\bfor\s+([a-zA-Z0-9_-]+(?:-[a-zA-Z0-9_-]+)*?)(?:\s+in|\s+from|\s+during|$)/i);
-    // Pattern 3: "in production API", "for auth service"
-    const serviceMatch3 = intent.match(/\b(?:in|for)\s+([a-zA-Z0-9_-]+)\s+(?:api|service)\b/i);
+    // Pattern 1: "service:name" - only match with colon separator to avoid false matches
+    const serviceMatch1 = intent.match(/\bservice:([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)*)/i);
+    // Pattern 2: "for service-name service|api" - match service name followed by "service" or "api" keyword
+    const serviceMatch2 = intent.match(/\bfor\s+([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)*)\s+(?:service|api)\b/i);
+    // Pattern 3: "in production API", "for auth service" - match full hyphenated names
+    const serviceMatch3 = intent.match(/\b(?:in|for)\s+([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)*)\s+(?:api|service)\b/i);
 
     const serviceMatch = serviceMatch1 || serviceMatch2 || serviceMatch3;
     if (serviceMatch) {
