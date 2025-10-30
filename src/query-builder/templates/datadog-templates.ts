@@ -79,7 +79,7 @@ export const DataDogTemplates = {
           filter: {
             from: toRelativeTime(params.timeRange.start),
             to: 'now',
-            query: queryParts.join(' AND ')
+            query: queryParts.join(' ')
           },
           options: {
             timezone: 'GMT'
@@ -114,7 +114,7 @@ export const DataDogTemplates = {
           filter: {
             from: toRelativeTime(params.timeRange.start),
             to: 'now',
-            query: queryParts.join(' AND ')
+            query: queryParts.join(' ')
           },
           options: {
             timezone: 'GMT'
@@ -156,7 +156,7 @@ export const DataDogTemplates = {
           filter: {
             from: toRelativeTime(params.timeRange.start),
             to: 'now',
-            query: queryParts.join(' AND ')
+            query: queryParts.join(' ')
           },
           options: {
             timezone: 'GMT'
@@ -197,7 +197,7 @@ export const DataDogTemplates = {
             attributes: {
               filter: {
                 from: toRelativeTime(params.timeRange.start),
-                query: queryParts.join(' AND '),
+                query: queryParts.join(' '),
                 to: 'now'
               },
               options: {
@@ -244,7 +244,7 @@ export const DataDogTemplates = {
               ],
               filter: {
                 from: toRelativeTime(params.timeRange.start),
-                query: queryParts.join(' AND '),
+                query: queryParts.join(' '),
                 to: 'now'
               }
             },
