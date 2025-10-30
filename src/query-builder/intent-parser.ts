@@ -111,6 +111,10 @@ export class IntentParser {
       // DataDog/Monitoring - RUM
       { pattern: /\berrors?\b/, entity: 'error' },
       { pattern: /\bevents?\b/, entity: 'event' },
+      // "issues" in monitoring context → treat as traces when service/env/datadog mentioned
+      { pattern: /\bissues?.*\b(?:service|environment|env|datadog)\b/i, entity: 'trace' },
+      // "what happened" in monitoring context → traces
+      { pattern: /\bwhat\s+happened\b/i, entity: 'trace' },
 
       // DataDog/Monitoring - Monitors
       { pattern: /\bmonitors?\b/, entity: 'monitor' },
@@ -192,8 +196,8 @@ export class IntentParser {
     const serviceMatch1 = intent.match(/\bservice:([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)*)/i);
     // Pattern 2: "for service-name service|api" - match service name followed by "service" or "api" keyword
     const serviceMatch2 = intent.match(/\bfor\s+([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)*)\s+(?:service|api)\b/i);
-    // Pattern 3: "in production API", "for auth service" - match full hyphenated names
-    const serviceMatch3 = intent.match(/\b(?:in|for)\s+([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)*)\s+(?:api|service)\b/i);
+    // Pattern 3: "in|for|with NAME service|api" - match full hyphenated names
+    const serviceMatch3 = intent.match(/\b(?:in|for|with)\s+([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)*)\s+(?:api|service)\b/i);
     // Pattern 4: "our service NAME in" or "service NAME in" - natural language pattern
     const serviceMatch4 = intent.match(/\b(?:our\s+)?service\s+([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)*)\s+in\b/i);
 
