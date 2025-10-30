@@ -41,6 +41,7 @@ export interface DataDogQueryParams {
   };
   limit?: number;
   metric?: string;  // For metrics queries (e.g., "system.cpu.user", "kubernetes.cpu.usage")
+  operationPattern?: string;  // For APM queries (e.g., "graphql*", "http.request", "servlet.request")
   [key: string]: any;
 }
 
@@ -952,6 +953,20 @@ export function matchDataDogTemplate(intent: ParsedIntent): {
   template: (params: DataDogQueryParams) => RestQuery;
   category: string;
 } | null {
+  // Match APM error rate (must come before 'error' check)
+  if (intent.entity === 'error_rate') {
+    // Wrapper function to extract operation pattern from params and call aggregateSpanErrorRate
+    return {
+      template: (params: DataDogQueryParams) => {
+        return DataDogTemplates.apm.aggregateSpanErrorRate(params, {
+          operationPattern: params.operationPattern,
+          groupBy: 'resource_name'  // Default grouping for error rate analysis
+        });
+      },
+      category: 'apm'
+    };
+  }
+
   // Match RUM errors
   if (intent.entity === 'error' && intent.action === 'search') {
     return {

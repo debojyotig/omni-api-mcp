@@ -84,6 +84,49 @@ describe('QueryBuilder Integration', () => {
       expect(result.service).toBe('datadog');
       expect(result.explanation).toContain('count');
     });
+
+    it('should build query for error rate with operation pattern', async () => {
+      const result = await builder.buildQuery({
+        intent: 'Check graphql operation error rate for mcu-claims-aggregate-api in navigation-prod-3',
+        targetService: 'datadog'
+      });
+
+      expect(result.service).toBe('datadog');
+      expect(result.queryType).toBe('rest');
+      expect(result.restQuery).toBeDefined();
+      expect(result.restQuery?.method).toBe('POST');
+      expect(result.restQuery?.path).toBe('/api/v2/spans/analytics/aggregate');
+
+      // Check that the body includes operation pattern filter and grouping
+      const body = result.restQuery?.body as any;
+      expect(body.data.attributes.filter.query).toContain('operation_name:graphql*');
+      expect(body.data.attributes.filter.query).toContain('service:mcu-claims-aggregate-api');
+      expect(body.data.attributes.filter.query).toContain('env:navigation-prod-3');
+      expect(body.data.attributes.group_by).toEqual([
+        {
+          facet: 'resource_name',
+          limit: 20,
+          total: false
+        },
+        {
+          facet: 'status',
+          limit: 10,
+          total: false
+        }
+      ]);
+
+      expect(result.confidence).toBeGreaterThan(0.8);
+      expect(result.explanation).toContain('error_rate');
+    });
+
+    it('should auto-detect DataDog for error_rate entity', async () => {
+      const result = await builder.buildQuery({
+        intent: 'Show error rate'
+      });
+
+      expect(result.service).toBe('datadog');
+      expect(result.restQuery?.path).toBe('/api/v2/spans/analytics/aggregate');
+    });
   });
 
   describe('GitHub Query Building', () => {

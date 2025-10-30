@@ -34,6 +34,7 @@ export class QueryBuilder {
   private readonly entityServiceMap: Record<string, string> = {
     // DataDog entities - APM/RUM
     'error': 'datadog',
+    'error_rate': 'datadog',
     'trace': 'datadog',
     'span': 'datadog',
     'log': 'datadog',
@@ -240,7 +241,8 @@ export class QueryBuilder {
         return {
           ...baseParams,
           service: intent.filters.find(f => f.field === 'service')?.value,
-          env: intent.filters.find(f => f.field === 'env')?.value
+          env: intent.filters.find(f => f.field === 'env')?.value,
+          operationPattern: intent.filters.find(f => f.field === 'operation_name')?.value
         } as DataDogQueryParams;
 
       case 'github':
