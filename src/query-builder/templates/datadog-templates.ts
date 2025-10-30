@@ -11,6 +11,24 @@
 import type { RestQuery, ParsedIntent } from '../../types/query-builder.js';
 
 /**
+ * Valid aggregation functions for DataDog (APM and RUM)
+ * Based on official DataDog API client SDK
+ */
+export type DataDogAggregationFunction =
+  | 'count'       // Count of events
+  | 'cardinality' // Unique count
+  | 'pc75'        // 75th percentile
+  | 'pc90'        // 90th percentile
+  | 'pc95'        // 95th percentile
+  | 'pc98'        // 98th percentile
+  | 'pc99'        // 99th percentile
+  | 'sum'         // Sum of values
+  | 'min'         // Minimum value
+  | 'max'         // Maximum value
+  | 'avg'         // Average value
+  | 'median';     // Median value (50th percentile)
+
+/**
  * Parameters for DataDog queries
  */
 export interface DataDogQueryParams {
@@ -61,7 +79,11 @@ export const DataDogTemplates = {
      * Search RUM events (errors, sessions, views, actions)
      * POST /api/v2/rum/events/search
      */
-    searchEvents: (params: DataDogQueryParams, eventType = 'error'): RestQuery => {
+    searchEvents: (
+      params: DataDogQueryParams,
+      eventType = 'error',
+      sortDescending = true  // Default to newest first
+    ): RestQuery => {
       const queryParts: string[] = [`@type:${eventType}`];
 
       if (params.service) {
@@ -82,12 +104,13 @@ export const DataDogTemplates = {
             query: queryParts.join(' ')
           },
           options: {
+            time_offset: 0,  // Time offset in seconds
             timezone: 'GMT'
           },
           page: {
             limit: params.limit || 25
           },
-          sort: 'timestamp'
+          sort: sortDescending ? '-timestamp' : 'timestamp'
         }
       };
     },
@@ -96,7 +119,7 @@ export const DataDogTemplates = {
      * Search RUM errors
      * POST /api/v2/rum/events/search
      */
-    searchErrors: (params: DataDogQueryParams): RestQuery => {
+    searchErrors: (params: DataDogQueryParams, sortDescending = true): RestQuery => {
       const queryParts: string[] = ['@type:error'];
 
       if (params.service) {
@@ -117,12 +140,13 @@ export const DataDogTemplates = {
             query: queryParts.join(' ')
           },
           options: {
+            time_offset: 0,  // Time offset in seconds
             timezone: 'GMT'
           },
           page: {
             limit: params.limit || 100
           },
-          sort: 'timestamp'
+          sort: sortDescending ? '-timestamp' : 'timestamp'
         }
       };
     },
@@ -131,7 +155,15 @@ export const DataDogTemplates = {
      * Aggregate RUM events
      * POST /api/v2/rum/analytics/aggregate
      */
-    aggregateEvents: (params: DataDogQueryParams, metric = '@view.time_spent'): RestQuery => {
+    aggregateEvents: (
+      params: DataDogQueryParams,
+      metric = '@view.time_spent',
+      options?: {
+        aggregation?: DataDogAggregationFunction;  // Aggregation function (default: pc90)
+        groupBy?: string;  // Facet to group by (e.g., 'service', '@view.name')
+        groupByLimit?: number;  // Max groups to return
+      }
+    ): RestQuery => {
       const queryParts: string[] = ['@type:view'];
 
       if (params.service) {
@@ -141,30 +173,44 @@ export const DataDogTemplates = {
         queryParts.push(`env:${params.env}`);
       }
 
+      const body: any = {
+        compute: [
+          {
+            aggregation: options?.aggregation || 'pc90',  // Default: 90th percentile
+            metric: metric,
+            type: 'total'
+          }
+        ],
+        filter: {
+          from: toRelativeTime(params.timeRange.start),
+          to: 'now',
+          query: queryParts.join(' ')
+        },
+        options: {
+          time_offset: 0,  // Time offset in seconds
+          timezone: 'GMT'
+        },
+        page: {
+          limit: params.limit || 25
+        }
+      };
+
+      // Add group_by if specified
+      if (options?.groupBy) {
+        body.group_by = [
+          {
+            facet: options.groupBy,
+            limit: options.groupByLimit || 10,
+            total: false
+          }
+        ];
+      }
+
       return {
         method: 'POST',
         path: '/api/v2/rum/analytics/aggregate',
         queryParams: {},
-        body: {
-          compute: [
-            {
-              aggregation: 'pc90',  // 90th percentile
-              metric: metric,
-              type: 'total'
-            }
-          ],
-          filter: {
-            from: toRelativeTime(params.timeRange.start),
-            to: 'now',
-            query: queryParts.join(' ')
-          },
-          options: {
-            timezone: 'GMT'
-          },
-          page: {
-            limit: params.limit || 25
-          }
-        }
+        body
       };
     }
   },
@@ -178,7 +224,11 @@ export const DataDogTemplates = {
      * Search APM traces/spans
      * POST /api/v2/spans/events/search
      */
-    searchSpans: (params: DataDogQueryParams, query = '*'): RestQuery => {
+    searchSpans: (
+      params: DataDogQueryParams,
+      query = '*',
+      sortDescending = true  // Default to newest first
+    ): RestQuery => {
       const queryParts: string[] = [query];
 
       if (params.service) {
@@ -206,7 +256,7 @@ export const DataDogTemplates = {
               page: {
                 limit: params.limit || 25
               },
-              sort: 'timestamp_ascending'
+              sort: sortDescending ? '-timestamp' : 'timestamp'
             },
             type: 'search_request'
           }
@@ -218,7 +268,10 @@ export const DataDogTemplates = {
      * Aggregate APM spans (for metrics like error rate, latency)
      * POST /api/v2/spans/analytics/aggregate
      */
-    aggregateSpans: (params: DataDogQueryParams, aggregation = 'count'): RestQuery => {
+    aggregateSpans: (
+      params: DataDogQueryParams,
+      aggregation: DataDogAggregationFunction = 'count'
+    ): RestQuery => {
       const queryParts: string[] = ['*'];
 
       if (params.service) {
