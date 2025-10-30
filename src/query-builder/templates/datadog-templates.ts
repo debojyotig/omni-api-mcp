@@ -328,6 +328,49 @@ export const DataDogTemplates = {
      * - Database: mysql.performance.queries, postgresql.connections
      * - Cache: redis.net.instantaneous_ops_per_sec, memcached.hits
      */
+    /**
+     * Search for available metrics (metric discovery)
+     * GET /api/v1/search?q={query}
+     *
+     * Use this when the user wants to:
+     * - Discover what metrics are available for a service
+     * - Find metrics without specifying which ones
+     * - Explore metric names before querying
+     */
+    searchMetrics: (params: DataDogQueryParams): RestQuery => {
+      // Build search query
+      const searchTerms: string[] = [];
+
+      if (params.service) {
+        searchTerms.push(`service:${params.service}`);
+      }
+      if (params.env) {
+        searchTerms.push(`env:${params.env}`);
+      }
+
+      // If no search terms, search for common metrics
+      const query = searchTerms.length > 0
+        ? searchTerms.join(' ')
+        : 'metrics:*';
+
+      return {
+        method: 'GET',
+        path: '/api/v1/search',
+        queryParams: {
+          q: query
+        }
+      };
+    },
+
+    /**
+     * Query specific metric timeseries data
+     * POST /api/v2/query/timeseries
+     *
+     * Use this when the user wants to:
+     * - Query a SPECIFIC metric by name (e.g., "system.cpu.user", "trace.servlet.request.hits")
+     * - Get metric values over time
+     * - Analyze metric trends
+     */
     queryTimeseries: (params: DataDogQueryParams, metricQuery?: string): RestQuery => {
       // Default to CPU usage if no metric specified
       const query = metricQuery || (params.metric ? `avg:${params.metric}{*}` : 'avg:system.cpu.user{*}');
@@ -465,6 +508,21 @@ export function matchDataDogTemplate(intent: ParsedIntent): {
     };
   }
 
+  // Match RUM events (mobile app data, user sessions, etc.)
+  if (intent.entity === 'event') {
+    if (intent.action === 'aggregate' || intent.action === 'count') {
+      return {
+        template: DataDogTemplates.rum.aggregateEvents,
+        category: 'rum'
+      };
+    }
+    // Default to searching RUM events
+    return {
+      template: DataDogTemplates.rum.searchEvents,
+      category: 'rum'
+    };
+  }
+
   // Match APM spans/traces
   if (intent.entity === 'span' || intent.entity === 'trace') {
     if (intent.action === 'aggregate' || intent.action === 'count') {
@@ -497,6 +555,14 @@ export function matchDataDogTemplate(intent: ParsedIntent): {
 
   // Match metrics queries
   if (intent.entity === 'metric') {
+    // If action is 'search', 'list', or 'filter', user wants to DISCOVER metrics
+    if (intent.action === 'search' || intent.action === 'list' || intent.action === 'filter') {
+      return {
+        template: DataDogTemplates.metrics.searchMetrics,
+        category: 'metrics'
+      };
+    }
+    // Otherwise, user wants to QUERY metric values
     return {
       template: DataDogTemplates.metrics.queryTimeseries,
       category: 'metrics'

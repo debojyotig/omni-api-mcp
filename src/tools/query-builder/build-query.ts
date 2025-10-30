@@ -39,6 +39,25 @@ export class BuildQueryTool {
 
 This tool translates natural language investigation intents (e.g., "Find all 500 errors in production API from the last 24 hours") into service-specific API queries that can be executed with call_rest_api or call_graphql.
 
+**IMPORTANT USAGE:**
+- **USE THE RETURNED QUERY DIRECTLY** - Do NOT explore or try alternative endpoints
+- **HIGH CONFIDENCE (>0.8)**: Use the query immediately with call_rest_api/call_graphql
+- **MEDIUM CONFIDENCE (0.5-0.8)**: Review the explanation, then use the query
+- **LOW CONFIDENCE (<0.5)**: Check alternatives or ask user to clarify intent
+- **DO NOT use explore_rest_patterns** for services with templates (DataDog, GitHub, Stripe)
+
+**For Multi-Entity Investigation:**
+If you need to query multiple entity types (e.g., traces + monitors + metrics):
+1. Call build_query SEPARATELY for each entity type
+2. Use the returned queries directly (one call_rest_api per entity)
+3. Then correlate results using summarize_multi_api_results
+
+Example: To investigate an incident in DataDog:
+- build_query("Find traces for service X") → call_rest_api with returned query
+- build_query("Find monitors for service X") → call_rest_api with returned query
+- build_query("Get metrics for service X") → call_rest_api with returned query
+- summarize_multi_api_results to correlate all data
+
 **Key Features:**
 - Auto-detects target service from intent (DataDog, GitHub, Stripe, etc.)
 - Translates to service-specific query format
@@ -49,6 +68,10 @@ This tool translates natural language investigation intents (e.g., "Find all 500
 **Intent Patterns Supported:**
 - Error monitoring: "Find 500 errors in production", "Count errors by service"
 - Performance: "Show slow requests", "Average latency for auth service"
+- APM/Traces: "Find traces for service X", "Show spans with errors"
+- Monitors: "Get monitor status", "Find triggered monitors"
+- Metrics: "Query CPU usage", "Get memory metrics for service X"
+- Infrastructure: "Check kubernetes pods", "Get database metrics"
 - GitHub: "List open issues", "Show commits from last week"
 - Stripe: "Find failed charges", "List unpaid invoices"
 
@@ -56,6 +79,9 @@ This tool translates natural language investigation intents (e.g., "Find all 500
 - "Find all 500 errors in production API from the last 24 hours"
 - "Count errors in staging from last week"
 - "Show top 10 slow requests in auth service"
+- "Find traces for mcu-claims-aggregate-api service"
+- "Get monitor status for production environment"
+- "Query CPU metrics for kubernetes pods"
 - "List open issues in my repository"
 - "Find failed charges from last month"
 
@@ -64,6 +90,7 @@ Returns a structured query that can be directly passed to call_rest_api or call_
 - Confidence score (0-1) indicating query accuracy
 - Human-readable explanation of what the query does
 - Alternative interpretations (if confidence < 0.8)
+- **IMPORTANT**: The restQuery or graphqlQuery field contains the COMPLETE, READY-TO-USE query
 
 **Use Cases:**
 - Rapid investigation query building
@@ -74,6 +101,7 @@ Returns a structured query that can be directly passed to call_rest_api or call_
 **Related Tools:**
 - call_rest_api: Execute the generated REST query
 - call_graphql: Execute the generated GraphQL query
+- summarize_multi_api_results: Correlate results from multiple queries
 - discover_datasets: Find available services and capabilities`,
       inputSchema: {
         type: 'object',
@@ -121,12 +149,34 @@ Returns a structured query that can be directly passed to call_rest_api or call_
       // Build query
       const response = await this.queryBuilder.buildQuery(validated);
 
-      // Format response
+      // Add usage instructions based on confidence
+      let usageInstructions = '';
+      if (response.confidence >= 0.8) {
+        usageInstructions = `\n\n✅ HIGH CONFIDENCE (${response.confidence.toFixed(2)})\n` +
+          `→ USE THIS QUERY DIRECTLY with call_rest_api or call_graphql\n` +
+          `→ DO NOT explore or try alternative endpoints\n` +
+          `→ Pass the ${response.queryType === 'rest' ? 'restQuery' : 'graphqlQuery'} object directly to the API call`;
+      } else if (response.confidence >= 0.5) {
+        usageInstructions = `\n\n⚠️ MEDIUM CONFIDENCE (${response.confidence.toFixed(2)})\n` +
+          `→ Review the explanation below, then use the query\n` +
+          `→ Pass the ${response.queryType === 'rest' ? 'restQuery' : 'graphqlQuery'} object to call_rest_api/call_graphql`;
+      } else {
+        usageInstructions = `\n\n❌ LOW CONFIDENCE (${response.confidence.toFixed(2)})\n` +
+          `→ Check alternatives below or ask user to clarify intent\n` +
+          `→ If alternatives exist, try one of them`;
+      }
+
+      // Format response with instructions
+      const formattedResponse = {
+        ...response,
+        _instructions: usageInstructions.trim()
+      };
+
       return {
         content: [
           {
             type: 'text',
-            text: JSON.stringify(response, null, 2)
+            text: JSON.stringify(formattedResponse, null, 2)
           }
         ]
       };

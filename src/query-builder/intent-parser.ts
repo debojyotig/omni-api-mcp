@@ -149,7 +149,10 @@ export class IntentParser {
       { pattern: /\btraces?\b/, entity: 'trace' },
       { pattern: /\bspans?\b/, entity: 'span' },
 
-      // DataDog/Monitoring - RUM
+      // DataDog/Monitoring - RUM (Real User Monitoring)
+      { pattern: /\brum\b/i, entity: 'event' },  // "RUM data" → events
+      { pattern: /\bmobile.*(?:screens?|views?|sessions?)\b/i, entity: 'event' },  // Mobile app data → RUM events
+      { pattern: /\buser.*(?:sessions?|interactions?)\b/i, entity: 'event' },  // User sessions → RUM events
       { pattern: /\berrors?\b/, entity: 'error' },
       { pattern: /\bevents?\b/, entity: 'event' },
       // "issues" in monitoring context → treat as traces when service/env/datadog mentioned
@@ -181,7 +184,9 @@ export class IntentParser {
       // DataDog/Monitoring - General
       { pattern: /\bmetrics?\b/, entity: 'metric' },
       { pattern: /\blogs?\b/, entity: 'log' },
-      { pattern: /\bservices?\b/, entity: 'service' },
+      // Only match "service" as entity when it's the main subject (list/show/all services)
+      // NOT when describing a service name (e.g., "for api-name service")
+      { pattern: /\b(?:list|show|all|available)\s+services?\b/i, entity: 'service' },
 
       // DataDog/Monitoring - Dependencies
       { pattern: /\bdependenc(?:y|ies)\b/, entity: 'dependency' },
@@ -241,8 +246,12 @@ export class IntentParser {
     const serviceMatch3 = intent.match(/\b(?:in|for|with)\s+([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)*)\s+(?:api|service)\b/i);
     // Pattern 4: "our service NAME in" or "service NAME in" - natural language pattern
     const serviceMatch4 = intent.match(/\b(?:our\s+)?service\s+([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)*)\s+in\b/i);
+    // Pattern 5: "for NAME in" - natural language without explicit "service" keyword (e.g., "for api-name in env")
+    const serviceMatch5 = intent.match(/\bfor\s+([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)+)\s+in\b/i);
+    // Pattern 6: "using NAME service" - common pattern for RUM queries
+    const serviceMatch6 = intent.match(/\busing\s+([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)+)\s+(?:service|api)\b/i);
 
-    const serviceMatch = serviceMatch1 || serviceMatch2 || serviceMatch3 || serviceMatch4;
+    const serviceMatch = serviceMatch1 || serviceMatch2 || serviceMatch3 || serviceMatch4 || serviceMatch5 || serviceMatch6;
     if (serviceMatch) {
       filters.push({
         field: 'service',
@@ -258,8 +267,8 @@ export class IntentParser {
     const envMatch2 = intent.match(/\bin\s+([a-zA-Z0-9_-]+)\s+environment\b/i);
     // Pattern 3: "in production", "on staging" - common environment names
     const envMatch3 = intentLower.match(/\b(?:in|on)\s+(production|prod|staging|stage|development|dev|test)\b/);
-    // Pattern 4: "in k8s-prod from" or "in custom-env" - match custom environment names before "from" or end of context
-    const envMatch4 = intent.match(/\bin\s+([a-zA-Z0-9_-]+(?:-[a-zA-Z0-9_-]+)+)\s+(?:from|$)/i);
+    // Pattern 4: "in k8s-prod from" or "in custom-env" - match custom environment names before " from" or end-of-string
+    const envMatch4 = intent.match(/\bin\s+([a-zA-Z0-9_-]+(?:-[a-zA-Z0-9_-]+)+)(?:\s+from|$)/i);
 
     const envMatch = envMatch1 || envMatch2 || envMatch3 || envMatch4;
     if (envMatch) {
@@ -290,6 +299,33 @@ export class IntentParser {
         return this.parseTimeRangeString(context.timeRange);
       }
       return context.timeRange;
+    }
+
+    // Check for "today" or "this morning" patterns first
+    if (/\b(?:this\s+morning|today\s+morning)\b/i.test(intentLower)) {
+      // "this morning" → from midnight to now (assume morning = last 6-12 hours from midnight)
+      const now = new Date();
+      const midnight = new Date(now);
+      midnight.setHours(0, 0, 0, 0);
+
+      return {
+        start: midnight.toISOString(),
+        end: now.toISOString(),
+        relative: 'this morning'
+      };
+    }
+
+    if (/\b(?:today|this\s+day)\b/i.test(intentLower) && !/\byesterday\b/i.test(intentLower)) {
+      // "today" → from midnight to now
+      const now = new Date();
+      const midnight = new Date(now);
+      midnight.setHours(0, 0, 0, 0);
+
+      return {
+        start: midnight.toISOString(),
+        end: now.toISOString(),
+        relative: 'today'
+      };
     }
 
     // Relative time range patterns

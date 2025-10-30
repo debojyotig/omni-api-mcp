@@ -32,13 +32,33 @@ export class QueryBuilder {
 
   // Service to entity mapping for auto-detection
   private readonly entityServiceMap: Record<string, string> = {
-    // DataDog entities
+    // DataDog entities - APM/RUM
     'error': 'datadog',
     'trace': 'datadog',
     'span': 'datadog',
     'log': 'datadog',
-    'metric': 'datadog',
     'event': 'datadog',
+
+    // DataDog entities - Monitoring
+    'monitor': 'datadog',
+    'alert': 'datadog',
+
+    // DataDog entities - Metrics/Infrastructure
+    'metric': 'datadog',
+    'kubernetes': 'datadog',
+    'pod': 'datadog',
+    'node': 'datadog',
+    'database': 'datadog',
+    'mysql': 'datadog',
+    'postgresql': 'datadog',
+    'cache': 'datadog',
+    'redis': 'datadog',
+    'memcached': 'datadog',
+
+    // DataDog entities - Dependencies
+    'dependency': 'datadog',
+    'relation': 'datadog',
+    'service': 'datadog',
 
     // GitHub entities
     'commit': 'github',

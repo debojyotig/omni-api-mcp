@@ -101,13 +101,24 @@ export class ExploreRestPatternsTool {
       name: 'explore_rest_patterns',
       description: `Attempts to discover REST API endpoints using common patterns when the exact path is unknown.
 
-**Progressive Results**: This tool provides real-time progress updates as it tests each pattern, including intermediate results as endpoints are discovered.
+**⚠️ WARNING: DO NOT USE THIS TOOL FOR SERVICES WITH QUERY BUILDER TEMPLATES**
 
-WHEN TO USE:
-- API endpoint is unknown or undocumented (e.g., "find the products endpoint")
-- User asks to discover available APIs without documentation
-- Before calling call_rest_api when you don't know the exact path
-- To find REST endpoints by resource name (e.g., "orders", "users", "posts")
+**IMPORTANT USAGE RULES:**
+1. **NEVER use for DataDog, GitHub, Stripe** - These have templates via build_query
+2. **NEVER use when build_query returns confidence > 0.5** - Use the returned query directly
+3. **ONLY use for completely unknown/undocumented APIs** without templates
+4. **ONLY use as LAST RESORT** when build_query fails or returns low confidence
+
+**Why NOT to use this tool:**
+- Only tests GET requests (misses POST-only endpoints like DataDog queries)
+- Takes 2-4 seconds to test 12 patterns
+- Often finds wrong endpoints (e.g., ingestion instead of query endpoints)
+- build_query with templates is faster and more accurate
+
+WHEN TO USE (RARE):
+- Discovering endpoints for custom internal APIs without templates
+- User explicitly asks to "explore available endpoints"
+- build_query returns confidence < 0.5 AND you need to discover alternatives
 
 WHAT IT RETURNS:
 - success (boolean): Whether pattern discovery found any working endpoints
@@ -198,6 +209,23 @@ LIMITATIONS:
     }
 
     const { service, resource, resourceId, patterns: customPatterns, includeSample } = validation.data;
+
+    // Warn against using this for services with query builder templates
+    const templatedServices = ['datadog', 'github', 'stripe'];
+    if (templatedServices.includes(service.toLowerCase())) {
+      events.push(eventBuilder.error(
+        `⚠️ WARNING: Service "${service}" has query builder templates. Use build_query instead of explore_rest_patterns. This tool only tests GET requests and may find wrong endpoints (e.g., ingestion instead of query endpoints).`,
+        'TEMPLATED_SERVICE_WARNING'
+      ));
+      return {
+        success: false,
+        foundPatterns: [],
+        testedPatterns: 0,
+        successfulPatterns: 0,
+        events,
+        error: `Service "${service}" has query builder templates. Use build_query tool instead for better results.`,
+      };
+    }
 
     // Check if service exists
     if (!this.clientManager.hasService(service)) {

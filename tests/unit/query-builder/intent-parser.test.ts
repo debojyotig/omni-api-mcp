@@ -231,6 +231,24 @@ describe('IntentParser', () => {
           value: 'payment_processor-v2'
         });
       });
+
+      it('should extract service from "for NAME in" pattern without "service" keyword', async () => {
+        const intent = await parser.parse('Find metrics for mcu-claims-aggregate-api in navigation-prod-3');
+
+        const serviceFilter = intent.filters.find(f => f.field === 'service');
+        expect(serviceFilter).toEqual({
+          field: 'service',
+          operator: 'eq',
+          value: 'mcu-claims-aggregate-api'
+        });
+
+        const envFilter = intent.filters.find(f => f.field === 'env');
+        expect(envFilter).toEqual({
+          field: 'env',
+          operator: 'eq',
+          value: 'navigation-prod-3'
+        });
+      });
     });
   });
 
