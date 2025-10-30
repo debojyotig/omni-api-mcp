@@ -38,24 +38,26 @@ export class IntentParser {
    * Extract action type from intent
    */
   private extractAction(intentLower: string): ParsedIntent['action'] {
-    if (/\b(count|how many)\b/.test(intentLower)) {
-      return 'count';
-    }
-
-    if (/\b(aggregate|sum|average|avg|total)\b/.test(intentLower)) {
-      return 'aggregate';
-    }
-
-    if (/\b(filter|where|with)\b/.test(intentLower)) {
-      return 'filter';
-    }
-
+    // Check explicit action keywords FIRST (before aggregate/sum which might appear in service names)
     if (/\b(find|search|get|show)\b/.test(intentLower)) {
       return 'search';
     }
 
     if (/\b(list|all)\b/.test(intentLower)) {
       return 'list';
+    }
+
+    if (/\b(count|how many)\b/.test(intentLower)) {
+      return 'count';
+    }
+
+    if (/\b(filter|where|with)\b/.test(intentLower)) {
+      return 'filter';
+    }
+
+    // Check aggregate keywords LAST (since they might appear in service/entity names)
+    if (/\b(aggregate|sum|average|avg|total)\b/.test(intentLower)) {
+      return 'aggregate';
     }
 
     // Default action
@@ -151,21 +153,31 @@ export class IntentParser {
       });
     }
 
-    // Extract service name (e.g., "in production API", "for auth service")
-    const serviceMatch = intent.match(/\b(?:in|for)\s+(\w+)\s+(?:api|service)\b/i);
+    // Extract service name (flexible patterns)
+    // Pattern 1: "service:name" or "service name"
+    const serviceMatch1 = intent.match(/\bservice[:\s]+([a-zA-Z0-9_-]+)/i);
+    // Pattern 2: "in production API", "for auth service"
+    const serviceMatch2 = intent.match(/\b(?:in|for)\s+([a-zA-Z0-9_-]+)\s+(?:api|service)\b/i);
+
+    const serviceMatch = serviceMatch1 || serviceMatch2;
     if (serviceMatch) {
       filters.push({
         field: 'service',
         operator: 'eq',
-        value: serviceMatch[1].toLowerCase()
+        value: serviceMatch[1]
       });
     }
 
-    // Extract environment (e.g., "in production", "on staging")
-    const envMatch = intentLower.match(/\b(?:in|on)\s+(production|prod|staging|stage|development|dev|test)\b/);
+    // Extract environment (flexible patterns)
+    // Pattern 1: "env:name" or "environment:name"
+    const envMatch1 = intent.match(/\b(?:env|environment)[:\s]+([a-zA-Z0-9_-]+)/i);
+    // Pattern 2: "in production", "on staging"
+    const envMatch2 = intentLower.match(/\b(?:in|on)\s+(production|prod|staging|stage|development|dev|test)\b/);
+
+    const envMatch = envMatch1 || envMatch2;
     if (envMatch) {
-      const env = envMatch[1];
-      // Normalize environment names
+      const env = envMatch[1].toLowerCase();
+      // Normalize common environment names
       const normalizedEnv = env === 'prod' ? 'production' :
                             env === 'stage' ? 'staging' :
                             env === 'dev' ? 'development' :
