@@ -28,7 +28,13 @@ export class IntentParser {
         const llmResult = await this.llmExtractor.extract(intent);
         // Merge context if provided
         if (context?.timeRange) {
-          llmResult.timeRange = context.timeRange;
+          // If context.timeRange is already a TimeRange object, use it
+          // If it's a string, parse it first
+          if (typeof context.timeRange === 'string') {
+            llmResult.timeRange = this.parseTimeRangeString(context.timeRange);
+          } else {
+            llmResult.timeRange = context.timeRange;
+          }
         }
         return llmResult;
       } catch (error) {
@@ -39,6 +45,41 @@ export class IntentParser {
 
     // Regex-based extraction (fallback)
     return this.parseWithRegex(intent, context);
+  }
+
+  /**
+   * Parse time range string like "4-5 hours ago" or "last 24 hours" into TimeRange object
+   */
+  private parseTimeRangeString(timeRangeStr: string): TimeRange {
+    const now = new Date();
+    let ms = 0;
+
+    // Parse various formats
+    const hoursMatch = timeRangeStr.match(/(\d+)(?:-\d+)?\s*(?:hours?|hrs?)\s*ago/i);
+    const daysMatch = timeRangeStr.match(/(\d+)(?:-\d+)?\s*days?\s*ago/i);
+    const lastHoursMatch = timeRangeStr.match(/last\s+(\d+)\s*(?:hours?|hrs?)/i);
+    const lastDaysMatch = timeRangeStr.match(/last\s+(\d+)\s*days?/i);
+
+    if (hoursMatch) {
+      ms = parseInt(hoursMatch[1], 10) * 3600000;
+    } else if (daysMatch) {
+      ms = parseInt(daysMatch[1], 10) * 86400000;
+    } else if (lastHoursMatch) {
+      ms = parseInt(lastHoursMatch[1], 10) * 3600000;
+    } else if (lastDaysMatch) {
+      ms = parseInt(lastDaysMatch[1], 10) * 86400000;
+    } else {
+      // Default to 24 hours
+      ms = 86400000;
+    }
+
+    const start = new Date(now.getTime() - ms);
+
+    return {
+      start: start.toISOString(),
+      end: now.toISOString(),
+      relative: timeRangeStr
+    };
   }
 
   /**
@@ -244,6 +285,10 @@ export class IntentParser {
   private extractTimeRange(intentLower: string, context?: any): TimeRange | undefined {
     // If context provides time range, use it
     if (context?.timeRange) {
+      // Handle both string and TimeRange object formats
+      if (typeof context.timeRange === 'string') {
+        return this.parseTimeRangeString(context.timeRange);
+      }
       return context.timeRange;
     }
 
