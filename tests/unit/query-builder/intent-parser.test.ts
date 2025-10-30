@@ -474,4 +474,81 @@ describe('IntentParser', () => {
       expect(intent2.entity).toBe('error');
     });
   });
+
+  describe('Operation Pattern Extraction', () => {
+    it('should extract graphql operation pattern', async () => {
+      const intent = await parser.parse('Check graphql operation error rate for service-name');
+
+      const opFilter = intent.filters.find(f => f.field === 'operation_name');
+      expect(opFilter).toEqual({
+        field: 'operation_name',
+        operator: 'matches',
+        value: 'graphql*'
+      });
+    });
+
+    it('should extract http request operation pattern', async () => {
+      const intent = await parser.parse('Count http requests for service-name');
+
+      const opFilter = intent.filters.find(f => f.field === 'operation_name');
+      expect(opFilter).toEqual({
+        field: 'operation_name',
+        operator: 'matches',
+        value: 'http.request'
+      });
+    });
+
+    it('should extract servlet request operation pattern', async () => {
+      const intent = await parser.parse('Show servlet requests');
+
+      const opFilter = intent.filters.find(f => f.field === 'operation_name');
+      expect(opFilter).toEqual({
+        field: 'operation_name',
+        operator: 'matches',
+        value: 'servlet.request'
+      });
+    });
+
+    it('should extract custom operation pattern from operation: syntax', async () => {
+      const intent = await parser.parse('Find operation:custom.* errors');
+
+      const opFilter = intent.filters.find(f => f.field === 'operation_name');
+      expect(opFilter).toEqual({
+        field: 'operation_name',
+        operator: 'matches',
+        value: 'custom.*'
+      });
+    });
+  });
+
+  describe('Error Rate Entity Detection', () => {
+    it('should detect error_rate entity from "error rate" phrase', async () => {
+      const intent = await parser.parse('Check graphql operation error rate for mcu-claims-aggregate-api');
+
+      expect(intent.entity).toBe('error_rate');
+    });
+
+    it('should distinguish error_rate from error', async () => {
+      const intent1 = await parser.parse('Find error rate');
+      expect(intent1.entity).toBe('error_rate');
+
+      const intent2 = await parser.parse('Find errors');
+      expect(intent2.entity).toBe('error');
+    });
+
+    it('should extract both operation pattern and error_rate for user query', async () => {
+      const intent = await parser.parse('Check graphql operation error rate for mcu-claims-aggregate-api in navigation-prod-3');
+
+      expect(intent.entity).toBe('error_rate');
+
+      const opFilter = intent.filters.find(f => f.field === 'operation_name');
+      expect(opFilter?.value).toBe('graphql*');
+
+      const serviceFilter = intent.filters.find(f => f.field === 'service');
+      expect(serviceFilter?.value).toBe('mcu-claims-aggregate-api');
+
+      const envFilter = intent.filters.find(f => f.field === 'env');
+      expect(envFilter?.value).toBe('navigation-prod-3');
+    });
+  });
 });

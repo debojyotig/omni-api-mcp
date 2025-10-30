@@ -153,6 +153,7 @@ export class IntentParser {
       { pattern: /\brum\b/i, entity: 'event' },  // "RUM data" → events
       { pattern: /\bmobile.*(?:screens?|views?|sessions?)\b/i, entity: 'event' },  // Mobile app data → RUM events
       { pattern: /\buser.*(?:sessions?|interactions?)\b/i, entity: 'event' },  // User sessions → RUM events
+      { pattern: /\berror\s+rate\b/i, entity: 'error_rate' },  // "error rate" is about rates, not errors
       { pattern: /\berrors?\b/, entity: 'error' },
       { pattern: /\bevents?\b/, entity: 'event' },
       // "issues" in monitoring context → treat as traces when service/env/datadog mentioned
@@ -282,6 +283,47 @@ export class IntentParser {
         field: 'env',
         operator: 'eq',
         value: normalizedEnv
+      });
+    }
+
+    // Extract operation patterns (for APM queries)
+    // Pattern 1: "graphql operation" or "graphql operations"
+    const graphqlOpMatch = intentLower.match(/\bgraphql\s+operations?\b/);
+    if (graphqlOpMatch) {
+      filters.push({
+        field: 'operation_name',
+        operator: 'matches',
+        value: 'graphql*'  // Wildcard pattern for DataDog
+      });
+    }
+
+    // Pattern 2: "http request" or "http requests"
+    const httpOpMatch = intentLower.match(/\bhttp\s+requests?\b/);
+    if (httpOpMatch) {
+      filters.push({
+        field: 'operation_name',
+        operator: 'matches',
+        value: 'http.request'
+      });
+    }
+
+    // Pattern 3: "servlet request" or "servlet requests"
+    const servletOpMatch = intentLower.match(/\bservlet\s+requests?\b/);
+    if (servletOpMatch) {
+      filters.push({
+        field: 'operation_name',
+        operator: 'matches',
+        value: 'servlet.request'
+      });
+    }
+
+    // Pattern 4: Generic "operation:pattern" format
+    const operationMatch = intent.match(/\boperation:([a-zA-Z0-9_.*]+)/i);
+    if (operationMatch) {
+      filters.push({
+        field: 'operation_name',
+        operator: 'matches',
+        value: operationMatch[1]
       });
     }
 

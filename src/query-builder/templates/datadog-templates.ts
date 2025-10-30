@@ -321,6 +321,210 @@ export const DataDogTemplates = {
           schema_version: 'v2.1'
         }
       };
+    },
+
+    /**
+     * Aggregate spans to count total operations
+     * POST /api/v2/spans/analytics/aggregate
+     *
+     * Use for: Counting total requests/operations for a service
+     */
+    aggregateSpanCount: (
+      params: DataDogQueryParams,
+      options?: {
+        operationPattern?: string;  // e.g., "graphql*" or "http.request"
+        groupBy?: string;  // e.g., "resource_name" to break down by operation
+      }
+    ): RestQuery => {
+      const queryParts: string[] = ['*'];
+
+      if (params.service) {
+        queryParts.push(`service:${params.service}`);
+      }
+      if (params.env) {
+        queryParts.push(`env:${params.env}`);
+      }
+      if (options?.operationPattern) {
+        queryParts.push(`operation_name:${options.operationPattern}`);
+      }
+
+      const body: any = {
+        data: {
+          attributes: {
+            compute: [
+              {
+                aggregation: 'count',
+                type: 'total'  // Total count, not timeseries
+              }
+            ],
+            filter: {
+              from: toRelativeTime(params.timeRange.start),
+              query: queryParts.join(' '),
+              to: 'now'
+            }
+          },
+          type: 'aggregate_request'
+        }
+      };
+
+      // Add group_by if specified
+      if (options?.groupBy) {
+        body.data.attributes.group_by = [
+          {
+            facet: options.groupBy,
+            limit: 10,
+            total: false
+          }
+        ];
+      }
+
+      return {
+        method: 'POST',
+        path: '/api/v2/spans/analytics/aggregate',
+        queryParams: {},
+        body
+      };
+    },
+
+    /**
+     * Aggregate spans to count errors
+     * POST /api/v2/spans/analytics/aggregate
+     *
+     * Use for: Counting errors for a service
+     */
+    aggregateSpanErrors: (
+      params: DataDogQueryParams,
+      options?: {
+        operationPattern?: string;  // e.g., "graphql*"
+        groupBy?: string;  // e.g., "resource_name"
+      }
+    ): RestQuery => {
+      const queryParts: string[] = ['status:error'];  // Filter for errors only
+
+      if (params.service) {
+        queryParts.push(`service:${params.service}`);
+      }
+      if (params.env) {
+        queryParts.push(`env:${params.env}`);
+      }
+      if (options?.operationPattern) {
+        queryParts.push(`operation_name:${options.operationPattern}`);
+      }
+
+      const body: any = {
+        data: {
+          attributes: {
+            compute: [
+              {
+                aggregation: 'count',
+                type: 'total'
+              }
+            ],
+            filter: {
+              from: toRelativeTime(params.timeRange.start),
+              query: queryParts.join(' '),
+              to: 'now'
+            }
+          },
+          type: 'aggregate_request'
+        }
+      };
+
+      // Add group_by if specified
+      if (options?.groupBy) {
+        body.data.attributes.group_by = [
+          {
+            facet: options.groupBy,
+            limit: 10,
+            total: false
+          }
+        ];
+      }
+
+      return {
+        method: 'POST',
+        path: '/api/v2/spans/analytics/aggregate',
+        queryParams: {},
+        body
+      };
+    },
+
+    /**
+     * Calculate error rate with breakdown by operation
+     * POST /api/v2/spans/analytics/aggregate
+     *
+     * Use for: Getting error rate percentage for a service
+     * Returns: Error rate grouped by operation name
+     */
+    aggregateSpanErrorRate: (
+      params: DataDogQueryParams,
+      options?: {
+        operationPattern?: string;  // e.g., "graphql*"
+        groupBy?: string;  // Default: "resource_name" for operation breakdown
+      }
+    ): RestQuery => {
+      const queryParts: string[] = ['*'];
+
+      if (params.service) {
+        queryParts.push(`service:${params.service}`);
+      }
+      if (params.env) {
+        queryParts.push(`env:${params.env}`);
+      }
+      if (options?.operationPattern) {
+        queryParts.push(`operation_name:${options.operationPattern}`);
+      }
+
+      return {
+        method: 'POST',
+        path: '/api/v2/spans/analytics/aggregate',
+        queryParams: {},
+        body: {
+          data: {
+            attributes: {
+              compute: [
+                {
+                  aggregation: 'count',
+                  type: 'total',
+                  metric: '@duration'  // Metric for error rate calculation
+                }
+              ],
+              filter: {
+                from: toRelativeTime(params.timeRange.start),
+                query: queryParts.join(' '),
+                to: 'now'
+              },
+              group_by: [
+                {
+                  facet: options?.groupBy || 'resource_name',  // Group by operation
+                  limit: 20,
+                  total: false
+                },
+                {
+                  facet: 'status',  // Also group by status to get error vs success
+                  limit: 10,
+                  total: false
+                }
+              ]
+            },
+            type: 'aggregate_request'
+          }
+        }
+      };
+    },
+
+    /**
+     * Get trace by ID
+     * GET /api/v2/apm/traces/{trace_id}
+     *
+     * Use for: Drill-down after finding an error in search results
+     */
+    getTraceById: (traceId: string): RestQuery => {
+      return {
+        method: 'GET',
+        path: `/api/v2/apm/traces/${encodeURIComponent(traceId)}`,
+        queryParams: {}
+      };
     }
   },
 
@@ -493,6 +697,144 @@ export const DataDogTemplates = {
      */
     queryCache: (params: DataDogQueryParams, metric = 'redis.net.instantaneous_ops_per_sec'): RestQuery => {
       return DataDogTemplates.metrics.queryTimeseries(params, `avg:${metric}{*} by {host}`);
+    },
+
+    /**
+     * Get available tags/fields for a metric (CRITICAL FOR PREVENTING HALLUCINATION)
+     * GET /api/v1/metrics/{metric_name}/tags
+     *
+     * Use for: Discovering what tags are available for a metric
+     * Example: getMetricTags('system.cpu.user') → Returns ['host', 'env', 'service', 'region']
+     *
+     * This prevents LLMs from hallucinating tag names!
+     */
+    getMetricTags: (
+      metricName: string,
+      timeRange?: { start: string; end: string }
+    ): RestQuery => {
+      const queryParams: Record<string, any> = {};
+
+      if (timeRange) {
+        // Convert ISO 8601 to Unix timestamps (seconds, not milliseconds)
+        queryParams.from = Math.floor(new Date(timeRange.start).getTime() / 1000);
+        queryParams.to = Math.floor(new Date(timeRange.end).getTime() / 1000);
+      }
+
+      return {
+        method: 'GET',
+        path: `/api/v1/metrics/${encodeURIComponent(metricName)}/tags`,
+        queryParams
+      };
+    },
+
+    /**
+     * Get possible values for a specific tag (CRITICAL FOR PREVENTING HALLUCINATION)
+     * GET /api/v1/metrics/{metric_name}/tags/{tag_key}
+     *
+     * Use for: Discovering what values exist for a tag
+     * Example: getMetricTagValues('system.cpu.user', 'env') → Returns ['production', 'staging', 'dev']
+     *
+     * This prevents LLMs from guessing "env:prod" when it's actually "environment:production"!
+     */
+    getMetricTagValues: (
+      metricName: string,
+      tagKey: string,
+      timeRange?: { start: string; end: string }
+    ): RestQuery => {
+      const queryParams: Record<string, any> = {};
+
+      if (timeRange) {
+        queryParams.from = Math.floor(new Date(timeRange.start).getTime() / 1000);
+        queryParams.to = Math.floor(new Date(timeRange.end).getTime() / 1000);
+      }
+
+      return {
+        method: 'GET',
+        path: `/api/v1/metrics/${encodeURIComponent(metricName)}/tags/${encodeURIComponent(tagKey)}`,
+        queryParams
+      };
+    },
+
+    /**
+     * Query built-in trace.* metrics (READ-ONLY ACCESS)
+     * POST /api/v2/query/timeseries
+     *
+     * IMPORTANT: trace.* namespace is RESERVED for DataDog's built-in APM metrics
+     * - You CANNOT create custom metrics with trace.* prefix
+     * - You CAN query existing trace.* metrics (read-only)
+     *
+     * Common trace metrics:
+     * - trace.graphql.request.hits - GraphQL request count
+     * - trace.graphql.request.errors - GraphQL error count
+     * - trace.servlet.request.hits - HTTP request count
+     * - trace.servlet.request.duration - HTTP request duration
+     *
+     * Use for: Fast error rate queries from built-in APM metrics
+     */
+    queryTraceMetrics: (params: {
+      metric: string;  // Must start with "trace."
+      service: string;
+      env?: string;
+      aggregation?: 'sum' | 'avg' | 'max' | 'min';
+      groupBy?: string[];
+      timeRange: { start: string; end: string };
+    }): RestQuery => {
+      // Validate that metric starts with "trace."
+      if (!params.metric.startsWith('trace.')) {
+        throw new Error(
+          `Invalid metric: "${params.metric}". ` +
+          `This function is for trace.* metrics only (built-in APM metrics). ` +
+          `For custom metrics, use queryTimeseries() instead.`
+        );
+      }
+
+      // Build metric query
+      const agg = params.aggregation || 'sum';
+      const tags: string[] = [];
+
+      tags.push(`service:${params.service}`);
+      if (params.env) {
+        tags.push(`env:${params.env}`);
+      }
+
+      const tagFilter = tags.length > 0 ? `{${tags.join(',')}}` : '{*}';
+      const groupByClause = params.groupBy && params.groupBy.length > 0
+        ? ` by {${params.groupBy.join(',')}}`
+        : '';
+
+      const query = `${agg}:${params.metric}${tagFilter}${groupByClause}`;
+
+      return {
+        method: 'POST',
+        path: '/api/v2/query/timeseries',
+        queryParams: {},
+        body: {
+          data: {
+            attributes: {
+              formulas: [
+                {
+                  formula: 'query1',
+                  limit: {
+                    count: 10,
+                    order: 'desc'
+                  }
+                }
+              ],
+              from: new Date(params.timeRange.start).getTime(),
+              queries: [
+                {
+                  data_source: 'metrics',
+                  query: query,
+                  name: 'query1'
+                }
+              ],
+              to: new Date(params.timeRange.end).getTime(),
+              interval: 5000
+            },
+            type: 'timeseries_request'
+          }
+        }
+      };
     }
   },
 
@@ -539,6 +881,63 @@ export const DataDogTemplates = {
       return {
         method: 'GET',
         path: '/api/v2/catalog/entity',
+        queryParams
+      };
+    }
+  },
+
+  /**
+   * Infrastructure Templates
+   * API: v1/hosts
+   */
+  infrastructure: {
+    /**
+     * List hosts with tags and metadata
+     * GET /api/v1/hosts
+     *
+     * Use for: Infrastructure monitoring, host discovery
+     * Example: listHosts(['env:production', 'role:api'])
+     */
+    listHosts: (tags?: string[]): RestQuery => {
+      const queryParams: Record<string, any> = {
+        count: 100,  // Max hosts to return
+        start: 0
+      };
+
+      if (tags && tags.length > 0) {
+        queryParams.filter = tags.join(',');
+      }
+
+      return {
+        method: 'GET',
+        path: '/api/v1/hosts',
+        queryParams
+      };
+    }
+  },
+
+  /**
+   * Dashboard Templates
+   * API: v1/dashboard
+   */
+  dashboards: {
+    /**
+     * List available dashboards
+     * GET /api/v1/dashboard
+     *
+     * Use for: Dashboard discovery, navigation
+     * Example: listDashboards('graphql')
+     */
+    listDashboards: (query?: string): RestQuery => {
+      const queryParams: Record<string, any> = {};
+
+      if (query) {
+        queryParams.filter_keyword = query;
+      }
+
+      return {
+        method: 'GET',
+        path: '/api/v1/dashboard',
         queryParams
       };
     }
@@ -651,6 +1050,17 @@ export function matchDataDogTemplate(intent: ParsedIntent): {
       category: 'dependencies'
     };
   }
+
+  // Note: The following templates have different function signatures and will be
+  // called directly by the query builder when needed, not through this matcher:
+  // - aggregateSpanCount, aggregateSpanErrors, aggregateSpanErrorRate (APM counting/error rate)
+  // - getTraceById (requires traceId string, not DataDogQueryParams)
+  // - getMetricTags, getMetricTagValues (require metricName string)
+  // - queryTraceMetrics (requires specific params structure)
+  // - listHosts (requires tags array)
+  // - listDashboards (requires query string)
+  //
+  // These will be exposed via the build_query tool logic directly.
 
   // No template match
   return null;
