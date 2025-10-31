@@ -107,80 +107,48 @@ All design and planning documentation has been created:
 ## Current State
 
 **Project**: omni-api-mcp (MCP server)
-**Phase**: Phase 2H-A - Foundation Fixes ✅ COMPLETED
-**Latest Work**: Checkpoint 2H-A (Error handling & pattern validation)
-**Tests**: 905 passing
-**Branch**: `feature/checkpoint-2h-a-error-handling`
-**Tag**: `checkpoint-2h-a`
-**Downstream**: Ready for omni-agent checkpoint-2h-b
+**Phase**: Foundation Complete ✅
+**WS1 (Dataset Discovery)**: 95% complete ✅
+**WS2 (Query Builder Intelligence)**: 98% complete ✅
+**WS3 (Investigation Templates)**: Relocated to omni-ai project
+**Tests**: 905+ passing
+**Status**: Production-ready MCP server
+
+### Architectural Decision (2025-10-30)
+
+**WS3 (Investigation Templates) has been relocated to omni-ai**:
+- **Reason**: Investigation templates are workflow orchestration (not primitive MCP tools)
+- **New Project**: ~/code/omni-ai (Mastra-based Next.js web app)
+- **Architecture**: omni-api-mcp provides primitive tools, omni-ai does orchestration
+- **Integration**: omni-ai consumes omni-api-mcp tools via MCP protocol
 
 ## What's Next
 
-### Option 1: 🚀 Start Phase 3 - Generic Investigation Framework (RECOMMENDED)
+### Recommended: Complete Remaining WS1/WS2 Tasks (Low Priority)
 
-**Phase 3** transforms omni-api-mcp into intelligent API orchestration layer for universal investigations.
+**WS1 (Dataset Discovery)** - 95% complete:
+- **Remaining**: Dynamic health checker with real-time latency/error rate (5%)
+- **Priority**: Low (current implementation sufficient for MVP)
 
-**Next Checkpoint**: WS1 - Dataset Discovery & Service Catalog
-- **Duration**: 1 week
-- **Priority**: Critical Path (foundation for entire framework)
-- **Checkpoint**: [checkpoint-ws1-dataset-discovery.md](checkpoints/checkpoint-ws1-dataset-discovery.md)
-- **Details**: See [PROGRESS.md Phase 3 section](PROGRESS.md#phase-3-generic-investigation-framework-🆕-0)
+**WS2 (Query Builder)** - 98% complete:
+- **Remaining**: External documentation file (2%)
+- **Priority**: Very Low (tool has comprehensive embedded documentation)
 
-```bash
-# Create feature branch
-git checkout -b feature/ws1-dataset-discovery
+### New Focus: omni-ai Project
 
-# Start Claude Code
-# Prompt:
-"I'm starting Phase 3, Workstream WS1 - Dataset Discovery & Service Catalog.
+Investigation templates and agent orchestration now live in **~/code/omni-ai**:
+- **Framework**: Mastra.ai (TypeScript AI agent framework)
+- **Architecture**: Next.js web app consuming omni-api-mcp tools via MCP
+- **Status**: Bootstrap & documentation complete
+- **See**: ~/code/omni-ai/CLAUDE.md for full context
 
-Context:
-- Detailed tasks: .claude-code/checkpoints/checkpoint-ws1-dataset-discovery.md
-- Part of Generic Investigation Framework
-- See PROGRESS.md Phase 3 section
+### Related Projects
 
-Task: Implement WS1 (Dataset Discovery) using TDD.
-Please read the checkpoint and start with Task 1 (discover_datasets tool)."
-```
-
-### Option 2: Continue Phase 1 - Workstream 1B (SME System)
-
-**Workstream 1B: Service Matter Expert (SME) System**
-- Knowledge base loader (uses existing 2,442-line DataDog knowledge base)
-- Query validator with error correction
-- Smart query suggester (intent → query)
-- 4 new MCP tools (validate, suggest, explain, capabilities)
-- **Checkpoint**: .claude-code/checkpoints/checkpoint-1b.md
-- **Note**: Can run in parallel with WS1
-
-```bash
-# Create feature branch
-git checkout -b feature/sme-system
-
-# Start Claude Code
-# Prompt:
-"I'm starting Phase 1, Workstream 1B - SME System.
-
-Context:
-- Detailed tasks: .claude-code/checkpoints/checkpoint-1b.md
-- Feature spec: docs/features/FEATURE_SERVICE_SME_SYSTEM.md
-- Existing knowledge base: knowledge/datadog/ (2,442 lines)
-
-Task: Implement SME System using TDD.
-Please read the checkpoint and start with Task 1 (Knowledge Base Loader)."
-```
-
-### Option 3: Continue Phase 1 - Workstream 1C (API Response Helpers)
-
-**Workstream 1C: API Response Helpers**
-- interpret_api_response tool
-- summarize_multi_api_results tool
-- Response quality analysis
-- **Checkpoint**: .claude-code/checkpoints/checkpoint-1c.md
-
-### Recommendation
-
-**Start WS1 (Dataset Discovery)** - This is the foundation for the Generic Investigation Framework and has highest priority. It enables omni-agent to dynamically discover ANY configured service, unlocking the full vision of universal investigations.
+**omni-ai** (~/code/omni-ai):
+- **Purpose**: Agent orchestration platform using Mastra framework
+- **Agents**: DataDog Champion, API Correlator, Smart Agent
+- **Integration**: Consumes omni-api-mcp tools via MCP protocol
+- **Status**: Bootstrap phase complete, ready for implementation
 
 ## Prerequisites Checklist
 

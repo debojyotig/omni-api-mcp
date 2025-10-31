@@ -1,6 +1,39 @@
+# ⚠️ CHECKPOINT RELOCATED TO omni-ai PROJECT
+
+**Date**: 2025-10-30
+**Status**: This workstream has been moved to a new project
+**New Location**: `~/code/omni-ai/.claude-code/checkpoints/checkpoint-ws4-agents-workflows.md`
+
+## Architectural Decision
+
+**WS3 (Investigation Templates) has been relocated** from omni-api-mcp to omni-ai.
+
+**Reason**: Investigation templates are **workflow orchestration** (not primitive MCP tools). They execute multi-step investigations, manage state, make decisions, and synthesize findings - all of which belong in the application layer, not the MCP server.
+
+**New Architecture**:
+- **omni-api-mcp** (this project): Provides primitive MCP tools
+  - `discover_datasets` - Service catalog
+  - `build_query` - Natural language → API query
+  - `call_rest_api`, `call_graphql` - API execution
+  - `summarize_multi_api_results` - Data correlation
+- **omni-ai** (new project): Agent orchestration using Mastra framework
+  - Agents: DataDog Champion, API Correlator, Smart Agent
+  - Workflows: DataDog Investigation, Multi-API Correlation
+  - Integration: Consumes omni-api-mcp tools via MCP protocol
+
+**See**: `~/code/omni-ai/CLAUDE.md` for complete architecture and implementation plan
+
+**Mastra Framework**: Investigation workflows will be implemented using Mastra's `createWorkflow()` with conditional/parallel execution, state management, and LLM integration.
+
+**Reference**: fromolive.com - Example of production app built with Mastra
+
+---
+
+# Original Checkpoint Documentation (Preserved for Reference)
+
 # Checkpoint WS3: Investigation Templates
 
-**Project**: omni-api-mcp
+**Project**: omni-api-mcp (DEPRECATED - moved to omni-ai)
 **Duration**: 2 weeks
 **Priority**: High
 **Dependencies**: WS1 (Dataset Discovery), WS2 (Query Builder)
